@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unified Intake Sheet - Malasakit Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #0c2340; --blue: #1455a4; --blue-light: #e8f0fb;
+  --gold: #b8860b; --gold-light: #fdf6e3;
+  --ink: #1a1a2a; --muted: #5a6475; --border: #c8d0dc;
+  --bg-page: #edf0f5; --bg-form: #ffffff;
+  --red: #c0392b; --green: #1a7a4a;
+  --font-head: 'DM Serif Display', serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --fs-xs: 8px; --fs-sm: 9.5px; --fs-base: 11px; --fs-md: 12.5px;
+}
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-body); font-size: var(--fs-base); color: var(--ink); background: var(--bg-page); min-height: 100vh; }
+
+/* ── Toolbar ── */
+.toolbar {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--navy);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 24px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.3);
+}
+.toolbar-title { color: #fff; font-family: var(--font-head); font-size: 15px; letter-spacing:.02em; opacity:.9; }
+.toolbar-actions { display: flex; gap: 10px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 18px; border-radius: 4px;
+  font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600;
+  cursor: pointer; border: none; letter-spacing:.04em; text-transform:uppercase;
+  transition: all .15s;
+}
+.btn-print { background: transparent; border: 1.5px solid rgba(255,255,255,.4); color: #fff; }
+.btn-print:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.7); }
+.btn-submit { background: var(--gold); color: #fff; box-shadow: 0 2px 8px rgba(184,134,11,.4); }
+.btn-submit:hover { background: #9a7009; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(184,134,11,.5); }
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── Layout ── */
+.sheet-wrap { max-width: 860px; margin: 20px auto 40px; padding: 0 16px; }
+.page {
+  background: var(--bg-form); border: 1px solid var(--border);
+  border-radius: 6px; box-shadow: 0 4px 24px rgba(0,0,0,.1);
+  padding: 28px 32px 24px; margin-bottom: 16px; position: relative;
+}
+.page-label {
+  position: absolute; top: -11px; left: 20px;
+  background: var(--blue); color: #fff;
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing:.1em;
+  padding: 2px 10px; border-radius: 3px; text-transform: uppercase;
+}
+
+/* ── Header ── */
+.header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 3px solid var(--navy); }
+.header-left { display: flex; flex-direction: column; gap: 8px; }
+.logo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo-row img { height: 38px; width: auto; object-fit: contain; }
+.header-title { font-family: var(--font-head); font-size: 18px; color: var(--navy); line-height: 1.2; letter-spacing:.01em; }
+.header-title span { display: block; font-size: var(--fs-sm); font-family: var(--font-body); font-weight: 500; color: var(--muted); letter-spacing:.06em; text-transform: uppercase; margin-top: 2px; }
+.header-right img { height: 64px; width: auto; object-fit: contain; }
+
+/* ── Form card ── */
+.form-card { border: 1.5px solid var(--border); border-radius: 4px; overflow: hidden; }
+.sec-bar {
+  background: var(--navy); color: #fff;
+  font-family: var(--font-head); font-size: var(--fs-md);
+  padding: 6px 12px; letter-spacing:.04em;
+  display: flex; align-items: center; gap: 8px;
+}
+.sec-bar .sec-num {
+  background: var(--gold); color: #fff;
+  font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 700;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.row-group { border-bottom: 1px solid var(--border); padding: 8px 12px; background: #fff; }
+.row-group:last-child { border-bottom: none; }
+.row-group.shaded { background: #fafbfd; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+.row-2 > .cell { padding: 8px 12px; }
+.row-2 > .cell:first-child { border-right: 1px solid var(--border); }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+.row-3 > .cell { padding: 8px 12px; }
+.row-3 > .cell:not(:last-child) { border-right: 1px solid var(--border); }
+
+/* ── Fields ── */
+.field-label { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing:.07em; margin-bottom: 3px; }
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+  font-family: var(--font-body); font-size: var(--fs-base); color: var(--ink);
+  background: var(--blue-light); border: 1px solid #c2cfdf; border-radius: 3px;
+  padding: 4px 8px; outline: none; width: 100%; transition: border-color .15s, background .15s; line-height: 1.4;
+}
+input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus,
+input[type="time"]:focus, select:focus, textarea:focus {
+  border-color: var(--blue); background: #fff; box-shadow: 0 0 0 2px rgba(20,85,164,.12);
+}
+select { cursor: pointer; }
+.input-inline { display: inline-block; width: auto; min-width: 80px; }
+
+/* ── Checkboxes ── */
+.check-group { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.check-item {
+  display: flex; align-items: center; gap: 5px; cursor: pointer;
+  font-size: var(--fs-base); padding: 3px 8px; border-radius: 3px;
+  border: 1px solid var(--border); background: #fafbfd; transition: all .12s; user-select: none;
+}
+.check-item:hover { background: var(--blue-light); border-color: var(--blue); }
+.check-item input[type="checkbox"] { width: 13px; height: 13px; accent-color: var(--blue); cursor: pointer; background: transparent; border: none; box-shadow: none; padding: 0; }
+
+/* ── Name row ── */
+.name-row { display: grid; grid-template-columns: 2.5fr 2.5fr 2.5fr 1fr 1fr; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: #fff; }
+
+/* ── Family table ── */
+.fam-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
+.fam-table th { background: var(--navy); color: #fff; padding: 6px 4px; text-align: center; font-size: var(--fs-xs); font-weight: 600; letter-spacing:.04em; border: 1px solid rgba(255,255,255,.1); line-height: 1.3; }
+.fam-table td { border: 1px solid var(--border); padding: 0; height: 24px; }
+.fam-table td:first-child { text-align: center; font-weight: 700; color: var(--muted); font-size: var(--fs-xs); background: #f5f7fa; width: 28px; }
+.fam-table tbody tr:nth-child(even) td { background: #fafbfd; }
+.fam-table tbody tr:nth-child(even) td:first-child { background: #f0f2f6; }
+.fam-table td input { width: 100%; height: 100%; border: none; border-radius: 0; background: transparent; padding: 2px 4px; font-size: var(--fs-xs); box-shadow: none; }
+.fam-table td input:focus { background: #eff8ff; box-shadow: inset 0 0 0 1px var(--blue); }
+
+/* ── Income ── */
+.income-split { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+.income-split > div { padding: 10px 12px; }
+.income-split > div:first-child { border-right: 1px solid var(--border); }
+.expense-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px dashed #e8ecf2; font-size: var(--fs-base); gap: 8px; }
+.expense-row:last-child { border-bottom: none; }
+.expense-row label { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.expense-row input { max-width: 100px; text-align: right; }
+
+/* ── Problem grid ── */
+.prob-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.prob-cell { padding: 6px 10px; border: 1px solid var(--border); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.prob-cell label { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; }
+.prob-cell label input[type="checkbox"] { width: 12px; height: 12px; accent-color: var(--blue); background: transparent; border: none; box-shadow: none; padding: 0; }
+.prob-cell input[type="text"] { flex: 1; min-width: 80px; font-size: var(--fs-xs); }
+
+/* ── Oath ── */
+.oath-block { background: var(--gold-light); border-left: 4px solid var(--gold); padding: 10px 14px; font-size: var(--fs-sm); font-weight: 600; line-height: 1.8; color: var(--ink); border-bottom: 1px solid var(--border); }
+.oath-block input[type="text"] { display: inline-block; width: 45%; background: #fff; font-weight: 700; }
+
+/* ── Signature ── */
+.sig-row { display: flex; align-items: flex-end; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); gap: 20px; background: #fafbfd; }
+.sig-line { text-align: center; flex: 1; }
+.sig-line input[type="text"] { font-weight: 700; text-transform: uppercase; text-align: center; background: #fff; }
+.sig-label { font-size: var(--fs-xs); font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing:.06em; margin-top: 4px; display: block; }
+.thumb-box { border: 2px solid var(--border); border-radius: 4px; width: 80px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: var(--fs-xs); color: var(--muted); background: #f5f7fa; flex-shrink: 0; gap: 4px; }
+.thumb-box svg { width: 22px; height: 22px; opacity: .4; }
+
+/* ── Assessment ── */
+.assess-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.assess-cell { padding: 8px 10px; border: 1px solid var(--border); font-size: var(--fs-xs); line-height: 1.6; }
+.assess-check { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; padding: 4px 6px; border-radius: 3px; border: 1px solid var(--border); background: #fafbfd; transition: all .12s; }
+.assess-check:hover { background: var(--blue-light); border-color: var(--blue); }
+.assess-check input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--blue); cursor: pointer; background: transparent; border: none; box-shadow: none; padding: 0; flex-shrink: 0; margin-top: 2px; }
+
+/* ── Rec table ── */
+.rec-table { width: 100%; border-collapse: collapse; }
+.rec-table th { background: var(--navy); color: #fff; padding: 6px 8px; font-size: var(--fs-xs); font-weight: 600; letter-spacing:.05em; text-align: center; border: 1px solid rgba(255,255,255,.1); }
+.rec-table td { border: 1px solid var(--border); padding: 8px 10px; font-size: var(--fs-sm); vertical-align: top; }
+.rec-check { display: flex; flex-direction: column; gap: 4px; }
+.rec-check label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: var(--fs-xs); }
+.rec-check label input[type="checkbox"] { width: 12px; height: 12px; accent-color: var(--blue); background: transparent; border: none; box-shadow: none; padding: 0; }
+
+/* ── Bottom boxes ── */
+.bottom-row { display: grid; grid-template-columns: 1fr 1fr; }
+.bottom-box { padding: 14px 16px; font-size: var(--fs-xs); border-right: 1px solid var(--border); min-height: 80px; }
+.bottom-box:last-child { border-right: none; text-align: center; }
+.bottom-box .bsig { border-bottom: 1.5px solid var(--ink); width: 75%; margin: 24px auto 4px; }
+.bottom-box .b-name { font-weight: 700; text-decoration: underline; font-size: var(--fs-sm); color: var(--navy); display: block; margin-top: 6px; }
+.bottom-box .b-detail { font-size: var(--fs-xs); color: var(--muted); display: block; margin-top: 2px; }
+
+/* ── Page divider ── */
+.page-divider { display: flex; align-items: center; gap: 12px; margin: 6px 0; color: var(--muted); font-size: var(--fs-xs); letter-spacing:.1em; text-transform: uppercase; }
+.page-divider::before, .page-divider::after { content:''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Toast ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: #fff; padding: 12px 20px; border-radius: 6px; font-size: var(--fs-sm); font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,.2); display: none; align-items: center; gap: 8px; z-index: 999; animation: slideUp .25s ease; }
+.toast.show { display: flex; }
+.toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+@keyframes slideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── Print ── */
+@media print {
+  body { background: #fff; }
+  .toolbar, .page-divider, .page-label { display: none !important; }
+  .page { box-shadow: none; border: none; border-radius: 0; padding: 10mm 12mm; margin: 0; max-width: 100%; }
+  .page + .page { page-break-before: always; }
+  .sec-bar, .fam-table th, .rec-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  input, select, textarea { background: transparent !important; border: none !important; border-bottom: 1px solid #999 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 2px !important; }
+  .check-item, .assess-check { border: none !important; background: transparent !important; padding: 0 !important; }
+  .btn, .toast { display: none !important; }
+  .oath-block { background: #fff !important; }
+  .sheet-wrap { margin: 0; padding: 0; max-width: 100%; }
+}
+  </style>
+</head>
+<body>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-title">Unified Intake Sheet — Malasakit Center</div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn btn-print" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print
+    </button>
+    <button type="button" class="btn btn-submit" onclick="submitForm()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Submit
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  Form submitted successfully!
+</div>
+
+<form id="intakeForm" action="/patient/intake/create" method="POST">
+<div class="sheet-wrap">
+
+<!-- ══ PAGE 1 ══ -->
+<div class="page">
+  <div class="page-label">Page 1 of 2</div>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-row">
+        <img src="/uploads/DOH.png" alt="DOH">
+        <img src="/uploads/Philhealth.png" alt="PhilHealth">
+        <img src="/uploads/PCSO.png" alt="PCSO">
+        <img src="/uploads/DSWD.png" alt="DSWD">
+      </div>
+      <div class="header-title">
+        Unified Intake Sheet
+        <span>Malasakit Center</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <img src="/uploads/MALASAKITCENTER.png" alt="Malasakit Center">
+    </div>
+  </div>
+
+  <div class="form-card">
+
+    <div class="row-2">
+      <div class="cell">
+        <label class="field-label">PhilHealth Identification No.</label>
+        <input type="text" name="philhealth_no" placeholder="XX-XXXXXXXXX-X">
+      </div>
+      <div class="cell">
+        <label class="field-label">Hospital No.</label>
+        <input type="text" name="hospital_no" placeholder="Hospital reference number">
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="cell">
+        <label class="field-label">Date of Intake / Interview <em style="font-weight:400;text-transform:none;">(Petsa ng Interbyu)</em></label>
+        <input type="date" name="intake_date">
+      </div>
+      <div class="cell">
+        <label class="field-label">Time of Interview <em style="font-weight:400;text-transform:none;">(Oras ng Interbyu)</em></label>
+        <input type="time" name="intake_time">
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="cell">
+        <label class="field-label">Name of Informant <em style="font-weight:400;text-transform:none;">(Pangalan ng Taga-bantay)</em></label>
+        <input type="text" name="informant_name" placeholder="Full name">
+      </div>
+      <div class="cell">
+        <label class="field-label">Relation to Patient <em style="font-weight:400;text-transform:none;">(Relasyon sa Pasyente)</em></label>
+        <input type="text" name="relation_to_patient" placeholder="e.g. Spouse, Parent">
+      </div>
+    </div>
+
+    <div class="row-2" style="border-bottom:1px solid var(--border);">
+      <div class="cell">
+        <label class="field-label">Address <em style="font-weight:400;text-transform:none;">(Tirahan)</em></label>
+        <input type="text" name="address" placeholder="Street, Barangay, City">
+      </div>
+      <div class="cell">
+        <label class="field-label">Contact Number <em style="font-weight:400;text-transform:none;">(11 digits)</em></label>
+        <input type="text" name="contact_number" maxlength="11" placeholder="09XXXXXXXXX">
+      </div>
+    </div>
+
+    <!-- Section A -->
+    <div class="sec-bar"><span class="sec-num">A</span> Identifying Information</div>
+
+    <div class="name-row">
+      <div>
+        <label class="field-label">Last Name <em style="font-weight:400;">(Apelyido)</em></label>
+        <input type="text" name="last_name" placeholder="Apellido">
+      </div>
+      <div>
+        <label class="field-label">First Name <em style="font-weight:400;">(Pangalan)</em></label>
+        <input type="text" name="first_name" placeholder="Pangalan">
+      </div>
+      <div>
+        <label class="field-label">Middle Name <em style="font-weight:400;">(Gitnang Pangalan)</em></label>
+        <input type="text" name="middle_name" placeholder="Gitnang pangalan">
+      </div>
+      <div>
+        <label class="field-label">Ext.</label>
+        <input type="text" name="extension" placeholder="Jr.">
+      </div>
+      <div>
+        <label class="field-label">Sex</label>
+        <select name="sex"><option value="">—</option><option>Male</option><option>Female</option></select>
+      </div>
+    </div>
+
+    <div class="row-3">
+      <div class="cell">
+        <label class="field-label">Date of Birth <em style="font-weight:400;">(Kapanganakan)</em></label>
+        <input type="date" name="birth_date">
+      </div>
+      <div class="cell">
+        <label class="field-label">Age <em style="font-weight:400;">(Edad)</em></label>
+        <input type="number" name="age" min="0" max="120" placeholder="0">
+      </div>
+      <div class="cell">
+        <label class="field-label">Place of Birth <em style="font-weight:400;">(Lugar)</em></label>
+        <input type="text" name="place_of_birth" placeholder="City/Municipality">
+      </div>
+    </div>
+
+    <div class="row-group">
+      <label class="field-label">Permanent Address</label>
+      <input type="text" name="permanent_address" placeholder="Street Number, Barangay, City/Municipality, District, Province, Region">
+    </div>
+
+    <div class="row-group shaded">
+      <label class="field-label">Present Address</label>
+      <input type="text" name="present_address" placeholder="Street Number, Barangay, City/Municipality, District, Province, Region">
+    </div>
+
+    <div class="row-group">
+      <label class="field-label">Civil Status</label>
+      <div class="check-group">
+        <label class="check-item"><input type="checkbox" name="civil_status" value="Single"> Single</label>
+        <label class="check-item"><input type="checkbox" name="civil_status" value="Married"> Married</label>
+        <label class="check-item"><input type="checkbox" name="civil_status" value="Widow/Widower"> Widow/Widower</label>
+        <label class="check-item"><input type="checkbox" name="civil_status" value="Separated with Common Law Partner"> Separated with Common Law Partner</label>
+        <label class="check-item"><input type="checkbox" name="civil_status" value="Others"> Others</label>
+      </div>
+    </div>
+
+    <div class="row-2" style="border-bottom:1px solid var(--border);">
+      <div class="cell">
+        <label class="field-label">Religion <em style="font-weight:400;">(Relihiyon)</em></label>
+        <input type="text" name="religion" placeholder="e.g. Roman Catholic">
+      </div>
+      <div class="cell">
+        <label class="field-label">Nationality <em style="font-weight:400;">(Nasyonalidad)</em></label>
+        <input type="text" name="nationality" placeholder="e.g. Filipino">
+      </div>
+    </div>
+
+    <div class="row-group shaded">
+      <label class="field-label">Highest Educational Attainment <em style="font-weight:400;text-transform:none;">(Pinaka-Mataas na Antas ng Edukasyon)</em></label>
+      <div class="check-group">
+        <label class="check-item"><input type="checkbox" name="education" value="Postgraduate"> Postgraduate</label>
+        <label class="check-item"><input type="checkbox" name="education" value="College"> College</label>
+        <label class="check-item"><input type="checkbox" name="education" value="High School"> High School</label>
+        <label class="check-item"><input type="checkbox" name="education" value="Elementary"> Elementary</label>
+        <label class="check-item"><input type="checkbox" name="education" value="None"> None</label>
+      </div>
+    </div>
+
+    <div class="row-2" style="border-bottom:none;">
+      <div class="cell">
+        <label class="field-label">Occupation <em style="font-weight:400;">(Trabaho)</em></label>
+        <input type="text" name="occupation" placeholder="Job title or type of work">
+      </div>
+      <div class="cell">
+        <label class="field-label">Monthly Income <em style="font-weight:400;">(Income kada Buwan)</em></label>
+        <input type="number" name="monthly_income" min="0" placeholder="0.00">
+      </div>
+    </div>
+
+    <!-- Section B -->
+    <div class="sec-bar" style="border-top:1px solid rgba(255,255,255,.08);"><span class="sec-num">B</span> Family Composition</div>
+    <table class="fam-table">
+      <thead>
+        <tr>
+          <th style="width:28px;">#</th>
+          <th>Last / First / Middle Name</th>
+          <th style="width:36px;">Sex</th>
+          <th style="width:40px;">Age</th>
+          <th style="width:76px;">Civil Status</th>
+          <th style="width:88px;">Relation to Patient</th>
+          <th>Highest Educational Attainment</th>
+          <th style="width:88px;">Occupation</th>
+          <th style="width:68px;">Monthly Income</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><input type="text" name="fm_name_1"></td><td><input type="text" name="fm_sex_1" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_1"></td><td><input type="text" name="fm_civil_1"></td><td><input type="text" name="fm_relation_1"></td><td><input type="text" name="fm_educ_1"></td><td><input type="text" name="fm_occ_1"></td><td><input type="number" name="fm_income_1"></td></tr>
+        <tr><td>2</td><td><input type="text" name="fm_name_2"></td><td><input type="text" name="fm_sex_2" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_2"></td><td><input type="text" name="fm_civil_2"></td><td><input type="text" name="fm_relation_2"></td><td><input type="text" name="fm_educ_2"></td><td><input type="text" name="fm_occ_2"></td><td><input type="number" name="fm_income_2"></td></tr>
+        <tr><td>3</td><td><input type="text" name="fm_name_3"></td><td><input type="text" name="fm_sex_3" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_3"></td><td><input type="text" name="fm_civil_3"></td><td><input type="text" name="fm_relation_3"></td><td><input type="text" name="fm_educ_3"></td><td><input type="text" name="fm_occ_3"></td><td><input type="number" name="fm_income_3"></td></tr>
+        <tr><td>4</td><td><input type="text" name="fm_name_4"></td><td><input type="text" name="fm_sex_4" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_4"></td><td><input type="text" name="fm_civil_4"></td><td><input type="text" name="fm_relation_4"></td><td><input type="text" name="fm_educ_4"></td><td><input type="text" name="fm_occ_4"></td><td><input type="number" name="fm_income_4"></td></tr>
+        <tr><td>5</td><td><input type="text" name="fm_name_5"></td><td><input type="text" name="fm_sex_5" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_5"></td><td><input type="text" name="fm_civil_5"></td><td><input type="text" name="fm_relation_5"></td><td><input type="text" name="fm_educ_5"></td><td><input type="text" name="fm_occ_5"></td><td><input type="number" name="fm_income_5"></td></tr>
+        <tr><td>6</td><td><input type="text" name="fm_name_6"></td><td><input type="text" name="fm_sex_6" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_6"></td><td><input type="text" name="fm_civil_6"></td><td><input type="text" name="fm_relation_6"></td><td><input type="text" name="fm_educ_6"></td><td><input type="text" name="fm_occ_6"></td><td><input type="number" name="fm_income_6"></td></tr>
+        <tr><td>7</td><td><input type="text" name="fm_name_7"></td><td><input type="text" name="fm_sex_7" maxlength="1" placeholder="M/F"></td><td><input type="number" name="fm_age_7"></td><td><input type="text" name="fm_civil_7"></td><td><input type="text" name="fm_relation_7"></td><td><input type="text" name="fm_educ_7"></td><td><input type="text" name="fm_occ_7"></td><td><input type="number" name="fm_income_7"></td></tr>
+      </tbody>
+    </table>
+
+  </div>
+</div><!-- /page 1 -->
+
+<div class="page-divider">Page 2</div>
+
+<!-- ══ PAGE 2 ══ -->
+<div class="page">
+  <div class="page-label">Page 2 of 2</div>
+
+  <div class="form-card">
+
+    <!-- Section C -->
+    <div class="sec-bar"><span class="sec-num">C</span> Total Family Income</div>
+    <div class="income-split">
+      <div>
+        <div style="font-size:var(--fs-sm);font-weight:700;color:var(--navy);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;">Breakdown</div>
+        <div style="margin-bottom:8px;">
+          <label class="field-label">House / Lot</label>
+          <div class="check-group">
+            <label class="check-item"><input type="checkbox" name="house_status" value="Owned"> Owned</label>
+            <label class="check-item"><input type="checkbox" name="house_status" value="Rented"> Rented</label>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="field-label">Light Source</label>
+          <div class="check-group">
+            <label class="check-item"><input type="checkbox" name="light_source" value="Electricity"> Electricity</label>
+            <label class="check-item"><input type="checkbox" name="light_source" value="Candle"> Candle</label>
+            <label class="check-item"><input type="checkbox" name="light_source" value="Kerosene"> Kerosene</label>
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="field-label">Water Source</label>
+          <input type="text" name="water_source" placeholder="Type of water source">
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="field-label">Artesian Well</label>
+          <div class="check-group">
+            <label class="check-item"><input type="checkbox" name="artesian_well" value="Public"> Public</label>
+            <label class="check-item"><input type="checkbox" name="artesian_well" value="Owned"> Owned</label>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">Water District</label>
+          <input type="text" name="water_district" placeholder="Water district name">
+        </div>
+      </div>
+      <div>
+        <div style="font-size:var(--fs-sm);font-weight:700;color:var(--navy);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;">Monthly Expenses</div>
+        <div class="expense-row"><label>Food</label><input type="number" name="food_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Education</label><input type="number" name="education_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Clothing</label><input type="number" name="clothing_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Transportation</label><input type="number" name="transportation_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Househelp</label><input type="number" name="househelp_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Medical Expenditure</label><input type="number" name="medical_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Insurance Premium</label><input type="number" name="insurance_expense" placeholder="0.00"></div>
+        <div class="expense-row"><label>Others</label><input type="text" name="other_expense" placeholder="specify..."></div>
+      </div>
+    </div>
+
+    <!-- Section D -->
+    <div class="sec-bar" style="border-top:1px solid rgba(255,255,255,.08);"><span class="sec-num">D</span> Problem Presented</div>
+    <div class="prob-grid">
+      <div class="prob-cell"><label><input type="checkbox" name="prob_health"> Health Condition of Patient (specify)</label><input type="text" name="problem_health" placeholder="specify..."></div>
+      <div class="prob-cell"><label><input type="checkbox" name="prob_economic"> Economic Resources (specify)</label><input type="text" name="problem_economic" placeholder="specify..."></div>
+      <div class="prob-cell"><label><input type="checkbox" name="prob_food"> Food/Nutrition (specify)</label><input type="text" name="problem_food" placeholder="specify..."></div>
+      <div class="prob-cell"><label><input type="checkbox" name="prob_housing"> Housing (specify)</label><input type="text" name="problem_housing" placeholder="specify..."></div>
+      <div class="prob-cell"><label><input type="checkbox" name="prob_employment"> Employment (specify)</label><input type="text" name="problem_employment" placeholder="specify..."></div>
+      <div class="prob-cell"><label><input type="checkbox" name="prob_others"> Others (specify)</label><input type="text" name="problem_others" placeholder="specify..."></div>
+    </div>
+
+    <!-- Oath -->
+    <div class="oath-block">
+      AKO SI,&nbsp;<input type="text" name="client_name_signature" class="input-inline" style="width:44%;" placeholder="Buong Pangalan">,&nbsp;AY NAGPAPATUNAY NA ANG IMPORMASYON NAKASULAT SA IBABAW AY TOTOO AT TAMA.
+      PINAPAHINTULUTAN KO DIN MAIBAHAGI ANG MGA NATURANG IMPORMASYON SA IBA PANG AHENSYA NG GOBYERNO PARA SA ANUMANG NAAANGKOP NA PAG GAMIT.
+    </div>
+
+    <!-- Signature -->
+    <div class="sig-row">
+      <div class="sig-line">
+        <input type="text" name="signature_display" placeholder="Ilagay ang pangalan">
+        <span class="sig-label">Pangalan at Lagda ng Kliyente</span>
+      </div>
+      <div style="text-align:center;">
+        <div class="thumb-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11V6a3 3 0 016 0v5"/><path d="M5 11h14l-1.5 9H6.5L5 11z"/></svg>
+          Thumb Mark
+        </div>
+      </div>
+    </div>
+
+    <!-- Section E -->
+    <div class="sec-bar" style="border-top:1px solid rgba(255,255,255,.08);"><span class="sec-num">E</span> Social Worker's Assessment</div>
+    <div class="assess-grid">
+      <div class="assess-cell">
+        <label class="assess-check"><input type="checkbox" name="assessment_1" value="1"> Family is financially capable to support the present health needs of the patient, due to previous medical expenses, thus they need medical assistance.</label>
+      </div>
+      <div class="assess-cell">
+        <label class="assess-check"><input type="checkbox" name="assessment_2" value="1"> Family lack the necessary resources to support the health needs of the patient thus in needs of medical assistance.</label>
+      </div>
+      <div class="assess-cell">
+        <label class="assess-check"><input type="checkbox" name="assessment_3" value="1"> Patient needs to undergo a medical check-up as basic school requirements/employment requirements, thus he/she decided to request for a medical assistance.</label>
+      </div>
+      <div class="assess-cell">
+        <label class="assess-check"><input type="checkbox" name="assessment_4" value="1"> Family resources were exhausted due to costly medical treatment and could not support the present health needs of the patient and in needs of medical assistance.</label>
+      </div>
+    </div>
+
+    <!-- Section F -->
+    <div class="sec-bar" style="border-top:1px solid rgba(255,255,255,.08);"><span class="sec-num">F</span> Recommendations</div>
+    <table class="rec-table">
+      <thead>
+        <tr>
+          <th style="width:34%;">Type of Assistance</th>
+          <th style="width:18%;">Amount of Assistance</th>
+          <th style="width:32%;">Mode of Assistance</th>
+          <th style="width:16%;">Fund Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:700;font-size:var(--fs-sm);margin-bottom:6px;color:var(--navy);">EA for Medical Assistance</div>
+            <div class="rec-check">
+              <label><input type="checkbox" name="assist_hospital_bill" value="1"> Hospital Bill</label>
+              <label><input type="checkbox" name="assist_lab_diagnostic" value="1"> Laboratory and Diagnostic Procedures</label>
+              <label><input type="checkbox" name="assist_medical_supplies" value="1"> Medical Supplies</label>
+            </div>
+          </td>
+          <td><input type="number" name="assistance_amount" placeholder="0.00" style="margin-top:4px;"></td>
+          <td style="text-align:center;vertical-align:middle;"><input type="text" name="assistance_mode" value="Medical Assistance" style="text-align:center;font-weight:600;"></td>
+          <td style="text-align:center;vertical-align:middle;"><input type="text" name="fund_source" value="MC-MAIP" style="text-align:center;font-weight:700;font-size:var(--fs-md);letter-spacing:.05em;"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Bottom -->
+    <div class="bottom-row">
+      <div class="bottom-box">
+        <div style="font-size:var(--fs-xs);color:var(--muted);">Interviewed by:</div>
+        <div class="bsig"></div>
+        <div style="font-size:var(--fs-xs);text-align:center;color:var(--muted);">Name and signature of Medical Social Worker</div>
+      </div>
+      <div class="bottom-box">
+        <div style="font-size:var(--fs-xs);color:var(--muted);text-align:left;margin-bottom:6px;">Reviewed and Approved by:</div>
+        <span class="b-name">DOROTHY JOY C. ZAMORA, RSW</span>
+        <span class="b-detail">Lic. No. 0031864</span>
+        <span class="b-detail">OIC- MEDICAL SOCIAL SERVICE</span>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /page 2 -->
+
+</div><!-- /sheet-wrap -->
+</form>
+
+<script>
+  // Single-select groups
+  ['civil_status','education','house_status','light_source','artesian_well'].forEach(name => {
+    const boxes = document.querySelectorAll(`input[name="${name}"]`);
+    boxes.forEach(cb => cb.addEventListener('change', () => {
+      if (cb.checked) boxes.forEach(o => { if (o !== cb) o.checked = false; });
+    }));
+  });
+
+  function submitForm() {
+    const form = document.getElementById('intakeForm');
+    // Basic validation
+    const required = [
+      { name: 'last_name', label: 'Last Name' },
+      { name: 'first_name', label: 'First Name' },
+      { name: 'intake_date', label: 'Date of Intake' }
+    ];
+    let missing = [];
+    required.forEach(f => {
+      const el = form.querySelector(`[name="${f.name}"]`);
+      if (el && !el.value.trim()) {
+        el.style.borderColor = '#c0392b';
+        el.style.background = '#fff5f5';
+        missing.push(f.label);
+        el.addEventListener('input', () => { el.style.borderColor=''; el.style.background=''; }, { once: true });
+      }
+    });
+    if (missing.length) {
+      alert('Please fill in required fields: ' + missing.join(', '));
+      return;
+    }
+    // Collect family members
+    const members = [];
+    for (let i = 1; i <= 7; i++) {
+      const name = form.querySelector(`[name="fm_name_${i}"]`)?.value;
+      if (name && name.trim()) {
+        members.push({
+          name, sex: form.querySelector(`[name="fm_sex_${i}"]`)?.value || '',
+          age: form.querySelector(`[name="fm_age_${i}"]`)?.value || 0,
+          civil_status: form.querySelector(`[name="fm_civil_${i}"]`)?.value || '',
+          relation: form.querySelector(`[name="fm_relation_${i}"]`)?.value || '',
+          education: form.querySelector(`[name="fm_educ_${i}"]`)?.value || '',
+          occupation: form.querySelector(`[name="fm_occ_${i}"]`)?.value || '',
+          income: form.querySelector(`[name="fm_income_${i}"]`)?.value || 0
+        });
+      }
+    }
+    let hid = form.querySelector('#hiddenFam');
+    if (!hid) { hid = document.createElement('input'); hid.type='hidden'; hid.id='hiddenFam'; hid.name='family_members'; form.appendChild(hid); }
+    hid.value = JSON.stringify(members);
+
+    // Submit via fetch so we can handle errors
+    const formData = new FormData(form);
+
+    fetch('/patient/intake/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(formData).toString()
+    })
+    .then(res => res.json())
+    .then(data => {
+      console.log('Server response:', data);
+      if (data.success) {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+          window.location.href = '/patient/intake/all';
+        }, 1400);
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(err => {
+      console.error('Submit error:', err);
+      alert('Something went wrong. Check console.');
+    });
+  }
+</script>
+</body>
+</html>

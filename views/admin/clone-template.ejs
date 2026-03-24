@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statement Of Account</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Sans+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ── BASE ─────────────────────────────────── */
+        * { box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #f4f0eb; }
+
+        /* ── TOAST ───────────────────────────────── */
+        #toastContainer { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500; padding: 12px 18px; border-radius: 10px; opacity: 0; transform: translateY(10px); transition: all 0.26s ease; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.14); min-width: 240px; max-width: 340px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #1a3a2a; color: #6ee7a8; border: 1px solid rgba(110,231,168,0.2); }
+        .toast.error   { background: #3a1a1a; color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+        .toast.info    { background: #1a2a3a; color: #93c5fd; border: 1px solid rgba(147,197,253,0.2); }
+        .toast.warning { background: #3a2e1a; color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+        .toast-close { background: none; border: none; color: inherit; cursor: pointer; font-size: 16px; opacity: 0.7; padding: 0; margin-left: auto; }
+        .toast-close:hover { opacity: 1; }
+
+        /* ── TABS ────────────────────────────────── */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeInUp 0.25s ease; }
+
+        .tab-button {
+            padding: 12px 20px; font-weight: 600; font-size: 13.5px;
+            border-radius: 10px 10px 0 0; cursor: pointer;
+            background: #e8e2db; color: #7a6f68;
+            border: none; border-bottom: 2px solid transparent;
+            transition: all 0.18s ease; font-family: 'DM Sans', sans-serif;
+            position: relative; top: 1px;
+        }
+        .tab-button:hover { background: #ede8e2; color: #1a1410; }
+        .tab-button.active { background: #faf8f5; color: #1a1410; border-bottom: 2px solid #faf8f5; box-shadow: 0 -2px 8px rgba(0,0,0,0.06); }
+
+        /* ── STAT CARDS ──────────────────────────── */
+        .stat-card {
+            background: #faf8f5; border-radius: 14px; padding: 18px 18px 14px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; gap: 7px;
+            overflow: hidden; position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; }
+        .stat-card.c-blue::before   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+        .stat-card.c-green::before  { background: linear-gradient(90deg,#22c55e,#4ade80); }
+        .stat-card.c-purple::before { background: linear-gradient(90deg,#a855f7,#c084fc); }
+        .stat-card.c-orange::before { background: linear-gradient(90deg,#f97316,#fb923c); }
+        .stat-card.c-red::before    { background: linear-gradient(90deg,#ef4444,#f87171); }
+        .stat-card.c-teal::before   { background: linear-gradient(90deg,#14b8a6,#2dd4bf); }
+
+        .stat-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+        .stat-value { font-family: 'EB Garamond', Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .stat-value.compact { font-size: 20px; letter-spacing: 0; }
+        .stat-label { font-size: 11px; font-weight: 600; color: #9b8f87; text-transform: uppercase; letter-spacing: 0.06em; }
+        .stat-progress { height: 3px; border-radius: 2px; background: #ede8e2; margin-top: auto; overflow: hidden; }
+        .stat-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+        .c-blue   .stat-progress-fill { background: #3b82f6; }
+        .c-green  .stat-progress-fill { background: #22c55e; }
+        .c-purple .stat-progress-fill { background: #a855f7; }
+        .c-orange .stat-progress-fill { background: #f97316; }
+        .c-red    .stat-progress-fill { background: #ef4444; }
+        .c-teal   .stat-progress-fill { background: #14b8a6; }
+
+        .minmax-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+        .minmax-item { flex: 1; min-width: 0; }
+        .minmax-item.right { text-align: right; }
+        .minmax-value { font-family: 'EB Garamond', Georgia, serif; font-size: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .minmax-arrow { color: #ded8d2; font-size: 13px; flex-shrink: 0; }
+
+        /* ── TABLE CARD ──────────────────────────── */
+        .table-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.07); overflow: hidden; border: 1px solid #ede8e2; }
+        .table-card-header { background: #1a1410; padding: 20px 24px; }
+        .table-card-header.yellow { background: linear-gradient(135deg, #92400e, #b45309); }
+
+        /* ── FORM CARD ───────────────────────────── */
+        .form-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.07); overflow: hidden; border: 1px solid #ede8e2; }
+        .form-card-header { background: #1a1410; padding: 20px 24px; }
+
+        .form-section { border-bottom: 1px dashed #e0dbd5; padding-bottom: 22px; margin-bottom: 22px; }
+        .form-section:last-of-type { border-bottom: none; }
+
+        /* ── FORM INPUTS ─────────────────────────── */
+        .fi {
+            width: 100%; padding: 9px 14px;
+            border: 1px solid #e0dbd5; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 13.5px; color: #1a1410;
+            background: #fdfcfb; transition: border-color 0.15s, box-shadow 0.15s;
+            outline: none;
+        }
+        .fi:focus { border-color: #c4a882; box-shadow: 0 0 0 3px rgba(196,168,130,0.18); }
+        .fi::placeholder { color: #c4b8ae; }
+        .fi.validation-error { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.1) !important; }
+        select.fi { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239b8f87' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+        .validation-message { color: #dc2626; font-size: 11.5px; margin-top: 4px; display: none; }
+
+        /* ── BUTTONS ─────────────────────────────── */
+        .btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 18px; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 600;
+            border: none; cursor: pointer;
+            transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+            letter-spacing: 0.01em; text-decoration: none;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+        .btn-dark   { background: #1a1410; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+        .btn-dark:hover { background: #2e2a26; }
+        .btn-green  { background: #1a7a42; color: #fff; box-shadow: 0 4px 14px rgba(26,122,66,0.25); }
+        .btn-green:hover { background: #155f34; }
+        .btn-blue   { background: #1d4ed8; color: #fff; box-shadow: 0 4px 14px rgba(29,78,216,0.25); }
+        .btn-blue:hover { background: #1e40af; }
+        .btn-red    { background: #dc2626; color: #fff; box-shadow: 0 4px 14px rgba(220,38,38,0.25); }
+        .btn-red:hover { background: #b91c1c; }
+        .btn-yellow { background: #d97706; color: #fff; box-shadow: 0 4px 14px rgba(217,119,6,0.25); }
+        .btn-yellow:hover { background: #b45309; }
+        .btn-ghost  { background: #f0ece7; color: #4a4340; border: 1px solid #ede8e2; }
+        .btn-ghost:hover { background: #e5dfd8; color: #1a1410; }
+
+        /* ── CHARGE TABLE ────────────────────────── */
+        .charge-row { transition: background 0.15s; }
+        .charge-row:hover td { background: #faf8f5 !important; }
+        .charge-table th {
+            background: #f8f6f3; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em; color: #9b8f87;
+            padding: 10px 12px; border-bottom: 1px solid #ede8e2; white-space: nowrap;
+        }
+        .charge-table td { padding: 10px 12px; border-bottom: 1px solid #f0ece7; background: #fff; font-size: 13.5px; }
+
+        /* ── SUMMARY CARD ────────────────────────── */
+        .summary-side {
+            background: #faf8f5; border: 1px solid #ede8e2;
+            border-radius: 12px; padding: 18px 20px;
+        }
+        .summary-side.accent { border-left: 3px solid #3b82f6; }
+
+        .total-display {
+            background: #1a1410; color: #fff;
+            border-radius: 10px; padding: 14px 18px;
+            margin-top: 12px;
+        }
+        .total-display .amount {
+            font-family: 'EB Garamond', Georgia, serif;
+            font-size: 26px; font-weight: 500; letter-spacing: -0.01em;
+        }
+
+        /* ── RECORD TABLE ────────────────────────── */
+        .record-table th {
+            background: #f8f6f3; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em; color: #9b8f87;
+            padding: 11px 14px; border-bottom: 1px solid #ede8e2; text-align: left;
+        }
+        .record-table td { padding: 11px 14px; border-bottom: 1px solid #f0ece7; font-size: 13px; color: #2e2a26; }
+        .record-row:hover td { background: #faf8f5; }
+        .record-table .num { font-family: 'EB Garamond', Georgia, serif; font-size: 14px; font-weight: 500; }
+
+        .deleted-row td { background: #fffbf0; }
+        .deleted-row:hover td { background: #fef3c7; }
+
+        /* ── WARD BADGES ─────────────────────────── */
+        .ward-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; }
+        .ward-ip   { background: #eff6ff; color: #1d4ed8; }
+        .ward-op   { background: #f0fdf4; color: #15803d; }
+        .ward-er   { background: #fef2f2; color: #dc2626; }
+
+        /* ── SEARCH BOX ──────────────────────────── */
+        .search-wrap { position: relative; }
+        .search-wrap input { padding-right: 36px; }
+        .search-wrap .search-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #c4b8ae; font-size: 13px; pointer-events: none; }
+
+        /* ── COUNT BADGES ────────────────────────── */
+        .count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 700; margin-left: 5px; }
+        .badge-red    { background: #dc2626; color: #fff; }
+        .badge-yellow { background: #d97706; color: #fff; }
+
+        /* ── MODALS ──────────────────────────────── */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(10,8,6,0.62);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            z-index: 9000; align-items: center; justify-content: center;
+            animation: fadeIn 0.22s ease forwards;
+        }
+        .modal.active { display: flex; }
+
+        @keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
+        @keyframes slideUp { from { opacity:0; transform:translateY(22px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+        @keyframes shimmer { 0%,100% { background-position:0%; } 50% { background-position:100%; } }
+        @keyframes blink   { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.35; transform:scale(0.7); } }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+        .modal-box {
+            background: #faf8f5; border-radius: 20px;
+            width: calc(100% - 32px); max-width: 420px; overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06);
+            animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+        }
+        .modal-box.wide { max-width: 520px; }
+
+        /* Stripe */
+        .modal-stripe { height: 3px; background-size: 200% 100%; animation: shimmer 2s ease infinite; }
+        .ms-yellow { background: linear-gradient(90deg,#d97706,#fbbf24,#d97706); }
+        .ms-green  { background: linear-gradient(90deg,#1a7a42,#4ade80,#1a7a42); }
+        .ms-red    { background: linear-gradient(90deg,#dc2626,#f87171,#dc2626); }
+        .ms-blue   { background: linear-gradient(90deg,#1d4ed8,#60a5fa,#1d4ed8); }
+        .ms-teal   { background: linear-gradient(90deg,#0d9488,#2dd4bf,#0d9488); }
+
+        .modal-body { padding: 24px 26px 20px; }
+
+        /* Icon wrap */
+        .modal-icon-wrap { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; border: 1.5px solid; }
+        .modal-icon-wrap svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .mi-yellow { background: #fffbeb; border-color: rgba(217,119,6,0.25); color: #d97706; }
+        .mi-green  { background: #e6f9ef; border-color: rgba(26,122,66,0.2);  color: #1a7a42; }
+        .mi-red    { background: #fef2f2; border-color: rgba(220,38,38,0.2);  color: #dc2626; }
+        .mi-blue   { background: #eff6ff; border-color: rgba(29,78,216,0.2);  color: #1d4ed8; }
+        .mi-teal   { background: #f0fdfa; border-color: rgba(13,148,136,0.2); color: #0d9488; }
+
+        /* Tag */
+        .modal-tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; border: 1px solid; }
+        .mt-yellow { background: #fffbeb; color: #d97706; border-color: rgba(217,119,6,0.2); }
+        .mt-green  { background: #e6f9ef; color: #1a7a42; border-color: rgba(26,122,66,0.2); }
+        .mt-red    { background: #fef2f2; color: #dc2626; border-color: rgba(220,38,38,0.2); }
+        .mt-blue   { background: #eff6ff; color: #1d4ed8; border-color: rgba(29,78,216,0.2); }
+        .mt-teal   { background: #f0fdfa; color: #0d9488; border-color: rgba(13,148,136,0.2); }
+        .modal-dot { width: 6px; height: 6px; border-radius: 50%; animation: blink 1.4s ease-in-out infinite; }
+        .md-yellow { background: #d97706; }
+        .md-green  { background: #1a7a42; }
+        .md-red    { background: #dc2626; }
+        .md-blue   { background: #1d4ed8; }
+        .md-teal   { background: #0d9488; }
+
+        .modal-title { font-family: 'Sans Serif', Georgia, serif; font-style: italic; font-size: 22px; color: #1a1410; line-height: 1.2; margin-bottom: 6px; }
+        .modal-desc  { font-size: 13px; color: #7a6f68; line-height: 1.7; margin-bottom: 14px; }
+        .modal-desc strong { color: #1a1410; font-weight: 600; }
+
+        /* Record detail rows inside modal */
+        .modal-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #fff; border: 1px solid #ede8e2; border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; }
+        .modal-detail-row .lbl { color: #9b8f87; font-weight: 500; }
+        .modal-detail-row .val { color: #1a1410; font-weight: 600; font-family: 'EB Garamond', Georgia, serif; font-size: 14px; }
+
+        /* Warning box */
+        .modal-warning { background: #fef2f2; border: 1px solid rgba(220,38,38,0.2); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+        .modal-warning p { font-size: 12.5px; color: #991b1b; line-height: 1.6; }
+        .modal-warning .w-title { font-weight: 700; font-size: 13px; color: #dc2626; margin-bottom: 2px; }
+
+        /* Info box */
+        .modal-info-box { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+        .modal-info-box p { font-size: 12.5px; line-height: 1.6; }
+        .modal-info-box.green { background: #e6f9ef; border: 1px solid rgba(26,122,66,0.2); color: #1a4a2e; }
+        .modal-info-box.blue  { background: #eff6ff; border: 1px solid rgba(29,78,216,0.2); color: #1e3a5f; }
+        .modal-info-box.teal  { background: #f0fdfa; border: 1px solid rgba(13,148,136,0.2); color: #134e4a; }
+
+        /* Confirmation input */
+        .modal-confirm-input { width: 100%; padding: 9px 13px; border: 1px solid #fca5a5; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 13.5px; background: #fff; outline: none; margin-top: 6px; transition: border-color 0.15s, box-shadow 0.15s; }
+        .modal-confirm-input:focus { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+        .modal-confirm-label { font-size: 12px; color: #dc2626; font-weight: 600; margin-top: 14px; display: flex; align-items: center; gap: 5px; }
+
+        .modal-divider { height: 1px; background: #ede8e2; margin: 16px -26px; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+        /* Restore modal special */
+        .restore-info { background: #e6f9ef; border: 1px solid rgba(26,122,66,0.2); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12.5px; color: #1a4a2e; line-height: 1.6; }
+
+        /* Empty trash count */
+        .trash-count-box { text-align: center; padding: 20px 0 14px; }
+        .trash-count-box .trash-icon { font-size: 40px; color: #f87171; margin-bottom: 10px; display: block; }
+        .trash-count-box p { font-size: 14px; color: #4a4340; font-weight: 500; }
+        .trash-count-box strong { font-family: 'EB Garamond', Georgia, serif; font-size: 22px; color: #dc2626; }
+
+        /* ── TOOLTIP ──────────────────────────────── */
+        .has-tip { position: relative; }
+        .tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a1410; color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 100; }
+        .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: #1a1410; }
+        .has-tip:hover .tip { opacity: 1; }
+
+        /* ── SECTION LABEL ───────────────────────── */
+        .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #9b8f87; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+    <div id="toastContainer"></div>
+
+    <!-- ═══════════════════════════════════════════
+         MODALS
+    ═══════════════════════════════════════════════ -->
+
+    <!-- PDF Confirm Modal -->
+    <div id="pdfConfirmModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-green"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-green">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </div>
+                <div class="modal-tag mt-green"><span class="modal-dot md-green"></span>Download PDF</div>
+                <h3 class="modal-title">Download billing PDF?</h3>
+                <p class="modal-desc">A PDF copy of this billing record will be generated and downloaded to your device.</p>
+                <div class="modal-info-box green">
+                    <p><i class="fas fa-info-circle" style="margin-right:6px;"></i>The PDF will include all charges, discounts, and PhilHealth deductions for this patient.</p>
+                </div>
+                <div id="pdfRecordDetails"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('pdfConfirmModal')" class="btn btn-ghost">Cancel</button>
+                    <a id="confirmPdfLink" href="#" class="btn btn-green" onclick="closeModal('pdfConfirmModal')">
+                        <i class="fas fa-file-pdf" style="margin-right:4px;font-size:11px;"></i>Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Confirm Modal -->
+    <div id="printConfirmModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-blue"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-blue">
+                    <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </div>
+                <div class="modal-tag mt-blue"><span class="modal-dot md-blue"></span>Print Record</div>
+                <h3 class="modal-title">Print this billing record?</h3>
+                <p class="modal-desc">This will open a print-ready view of the billing record in a new tab. Make sure your printer is connected and ready.</p>
+                <div class="modal-info-box blue">
+                    <p><i class="fas fa-print" style="margin-right:6px;"></i>A new browser tab will open with the printable version of this record.</p>
+                </div>
+                <div id="printRecordDetails"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('printConfirmModal')" class="btn btn-ghost">Cancel</button>
+                    <a id="confirmPrintLink" href="#" target="_blank" class="btn btn-blue" onclick="closeModal('printConfirmModal')">
+                        <i class="fas fa-print" style="margin-right:4px;font-size:11px;"></i>Open Print View
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Soft Delete (Move to Trash) Modal -->
+    <div id="softDeleteModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-yellow"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-yellow">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                </div>
+                <div class="modal-tag mt-yellow"><span class="modal-dot md-yellow"></span>Move to Trash</div>
+                <h3 class="modal-title">Move this record?</h3>
+                <p class="modal-desc">The record will be moved to <strong>Deleted Records</strong> where you can restore or permanently delete it later.</p>
+                <div id="softDeleteRecordDetails"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('softDeleteModal')" class="btn btn-ghost">Cancel</button>
+                    <button id="confirmSoftDelete" class="btn btn-yellow"><i class="fas fa-trash" style="margin-right:4px;font-size:11px;"></i>Move to Trash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restore Modal -->
+    <div id="restoreModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-green"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-green">
+                    <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                </div>
+                <div class="modal-tag mt-green"><span class="modal-dot md-green"></span>Restore</div>
+                <h3 class="modal-title">Restore this record?</h3>
+                <div class="restore-info"><i class="fas fa-info-circle mr-2"></i>The record will be moved back to <strong>Active Records</strong> immediately.</div>
+                <div id="restoreRecordDetails"></div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('restoreModal')" class="btn btn-ghost">Cancel</button>
+                    <button id="confirmRestore" class="btn btn-green"><i class="fas fa-undo" style="margin-right:4px;font-size:11px;"></i>Restore Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permanent Delete Modal -->
+    <div id="permanentDeleteModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-red"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-red">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div class="modal-tag mt-red"><span class="modal-dot md-red"></span>Permanent Delete</div>
+                <h3 class="modal-title">Delete permanently?</h3>
+                <div class="modal-warning">
+                    <p class="w-title"><i class="fas fa-exclamation-triangle mr-1"></i>This cannot be undone</p>
+                    <p>This will permanently erase the record from the database. There is no way to recover it.</p>
+                </div>
+                <div id="permanentDeleteRecordDetails"></div>
+                <div class="modal-confirm-label"><i class="fas fa-keyboard"></i>Type <strong style="margin:0 4px;">"DELETE"</strong> to confirm:</div>
+                <input type="text" id="deleteConfirmation" placeholder="DELETE" class="modal-confirm-input">
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('permanentDeleteModal')" class="btn btn-ghost">Cancel</button>
+                    <button id="confirmPermanentDelete" class="btn btn-red" disabled><i class="fas fa-trash-alt" style="margin-right:4px;font-size:11px;"></i>Delete Permanently</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty Trash Modal -->
+    <div id="emptyTrashModal" class="modal">
+        <div class="modal-box">
+            <div class="modal-stripe ms-red"></div>
+            <div class="modal-body">
+                <div class="modal-icon-wrap mi-red">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                </div>
+                <div class="modal-tag mt-red"><span class="modal-dot md-red"></span>Empty Trash</div>
+                <h3 class="modal-title">Empty all trash?</h3>
+                <div class="modal-warning">
+                    <p class="w-title"><i class="fas fa-exclamation-triangle mr-1"></i>This cannot be undone</p>
+                    <p>All records in the trash will be permanently deleted from the database.</p>
+                </div>
+                <div class="trash-count-box">
+                    <span class="trash-icon"><i class="fas fa-trash-alt"></i></span>
+                    <p>You are about to permanently delete <strong><span id="trashCount">0</span> records</strong></p>
+                </div>
+                <div class="modal-confirm-label"><i class="fas fa-keyboard"></i>Type <strong style="margin:0 4px;">"EMPTY TRASH"</strong> to confirm:</div>
+                <input type="text" id="emptyTrashConfirmation" placeholder="EMPTY TRASH" class="modal-confirm-input">
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button onclick="closeModal('emptyTrashModal')" class="btn btn-ghost">Cancel</button>
+                    <button id="confirmEmptyTrash" class="btn btn-red" disabled><i class="fas fa-trash-alt" style="margin-right:4px;font-size:11px;"></i>Empty Trash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         LAYOUT
+    ═══════════════════════════════════════════════ -->
+    <div class="min-h-screen flex">
+
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+            <div class="p-6 border-b border-slate-700">
+                <h1 class="text-2xl font-bold flex items-center text-white">
+                    <span>Malasakit Admin</span>
+                </h1>
+            </div>
+            <nav class="mt-6 px-4 space-y-2">
+                <a href="/admin/dashboard" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Dashboard</a>
+                <a href="/admin/user-management" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">User Management</a>
+                <a href="/patient/admin" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"> Patient Concerns</a>
+                <a href="/admin/main-form" class="flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg">Statement Of Account</a>
+                <a href="/admin/reports" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Report Templates</a>
+                <a href="/admin/statistics" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Monthly Statistics</a>
+                <a href="/admin/feedback" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Feedback</a>
+            </nav>
+        </aside>
+
+        <!-- Main -->
+        <main class="flex-1 ml-64 p-8">
+
+            <!-- Page Header -->
+            <div class="mb-7 mt-2">
+                <h1 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:30px;color:#1a1410;line-height:1.15;margin-bottom:3px;">Billing Management</h1>
+                <p style="font-size:13px;color:#9b8f87;font-weight:500;">Create and manage patient billing records</p>
+            </div>
+
+            <!-- Tabs -->
+            <div style="border-bottom:1px solid #ede8e2;" class="flex gap-1 mb-0">
+                <button class="tab-button active" data-tab="create">
+                    <i class="fas fa-file-invoice mr-2"></i>Create Bill
+                    <% if (records && records.length > 0) { %><span class="count-badge badge-yellow"><%= records.length %></span><% } %>
+                </button>
+                <button class="tab-button" data-tab="records">
+                    <i class="fas fa-list mr-2"></i>Active Records
+                    <% if (records && records.length > 0) { %><span class="count-badge badge-red"><%= records.length %></span><% } %>
+                </button>
+                <button class="tab-button" data-tab="deleted">
+                    <i class="fas fa-trash mr-2"></i>Stored Records
+                    <% if (deletedRecords && deletedRecords.length > 0) { %><span class="count-badge badge-red"><%= deletedRecords.length %></span><% } %>
+                </button>
+            </div>
+
+            <!-- ── CREATE BILL TAB ──────────────────── -->
+            <div id="createTab" class="tab-content active mt-4">
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h2 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:22px;color:#fff;margin-bottom:3px;">Patient Billing Form</h2>
+                        <p style="font-size:12.5px;color:#9b9189;">Complete the form below to generate a hospital bill</p>
+                    </div>
+
+                    <form id="billingForm" class="p-6" action="/submit-main-form" method="POST">
+
+                        <!-- Patient Information -->
+                        <div class="form-section">
+                            <h3 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:18px;color:#1a1410;margin-bottom:14px;">
+                                <i class="fas fa-user-injured mr-2 text-blue-400"></i>Patient Information
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div>
+                                    <div class="section-label">Full Name</div>
+                                    <input type="text" name="name" class="fi" placeholder="Patient's full name" required>
+                                    <div class="validation-message name-error">Please enter patient's full name</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Address</div>
+                                    <input type="text" name="address" class="fi" placeholder="Patient's address" required>
+                                    <div class="validation-message address-error">Please enter patient's address</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Confinement Period</div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="date" name="confinement_start" class="fi" required>
+                                        <span style="color:#9b8f87;font-size:12px;white-space:nowrap;">to</span>
+                                        <input type="date" name="confinement_end" class="fi" required>
+                                    </div>
+                                    <div class="validation-message confinement_start-error">Please select start date</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Hospital Number</div>
+                                    <input type="text" name="hospital_number" class="fi" placeholder="Hospital number" required>
+                                    <div class="validation-message hospital_number-error">Please enter hospital number</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">ICD/IVS Code</div>
+                                    <input type="text" name="icd_ivs" class="fi" placeholder="ICD/IVS code (optional)">
+                                </div>
+                                <div>
+                                    <div class="section-label">Ward</div>
+                                    <select name="ward" class="fi" required>
+                                        <option value="">Select Ward</option>
+                                        <option value="Inpatient">Inpatient</option>
+                                        <option value="Outpatient">Outpatient</option>
+                                        <option value="ER">Emergency Room (ER)</option>
+                                    </select>
+                                    <div class="validation-message ward-error">Please select a ward</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Age</div>
+                                    <input type="number" name="age" class="fi" placeholder="Age" required>
+                                    <div class="validation-message age-error">Please enter age</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Gender</div>
+                                    <select name="gender" class="fi" required>
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                    </select>
+                                    <div class="validation-message gender-error">Please select gender</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Fund Type</div>
+                                    <select name="fund_type" class="fi" required>
+                                        <option value="">Select Fund Type</option>
+                                        <option value="PHIC">PHIC</option>
+                                        <option value="PCSO">PCSO</option>
+                                        <option value="DSWD">DSWD</option>
+                                        <option value="MAIP">MAIP</option>
+                                        <option value="OP-SCPF">OP-SCPF</option>
+                                        <option value="OTHERS">OTHERS</option>
+                                    </select>
+                                    <div class="validation-message fund_type-error">Please select fund type</div>
+                                </div>
+                                <div>
+                                    <div class="section-label">Date</div>
+                                    <input type="date" name="date" class="fi" required>
+                                    <div class="validation-message date-error">Please select a date</div>
+                                </div>
+                                <div class="flex items-center gap-x-6 md:col-span-2">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" name="is_pregnant" value="1" class="h-4 w-4 rounded accent-amber-600">
+                                        <span style="font-size:13.5px;color:#4a4340;">Is Pregnant?</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" name="is_pwd" value="1" class="h-4 w-4 rounded accent-amber-600">
+                                        <span style="font-size:13.5px;color:#4a4340;">Is PWD?</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hospital Charges -->
+                        <div class="form-section">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:18px;color:#1a1410;">
+                                    <i class="fas fa-file-invoice-dollar mr-2 text-green-500"></i>Hospital Charges
+                                </h3>
+                                <button type="button" id="addCharge" class="btn btn-dark" style="font-size:12.5px;padding:7px 14px;">
+                                    <i class="fas fa-plus-circle"></i>Add Charge
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto" style="border:1px solid #ede8e2;border-radius:10px;">
+                                <table class="w-full charge-table" style="border-collapse:separate;border-spacing:0;">
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align:left;min-width:180px;">Service</th>
+                                            <th style="min-width:110px;">Amount</th>
+                                            <th style="min-width:110px;">Discount</th>
+                                            <th style="min-width:130px;">PhilHealth Rate</th>
+                                            <th style="min-width:110px;">Amount Due</th>
+                                            <th style="width:52px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="chargesTable">
+                                        <tr class="charge-row">
+                                            <td>
+                                                <select name="service[]" class="fi" style="min-width:160px;" required>
+                                                    <option value="">Select Service</option>
+                                                    <option>Drugs and Medicines</option><option>Medicines</option>
+                                                    <option>Laboratory</option><option>Medical Supplies</option>
+                                                    <option>X-ray</option><option>ECG</option>
+                                                    <option>CT Scan</option><option>Ultrasound</option>
+                                                    <option>Oxygen</option><option value="Rnb">Room and Board (R&amp;B)</option>
+                                                    <option value="OR/DR">OR / DR</option><option>Diagnostic</option>
+                                                    <option>Implant</option><option>Epoetin</option>
+                                                    <option>Hospital Bill</option><option>Hemodialysis Sessions</option>
+                                                    <option>Others</option>
+                                                </select>
+                                                <div class="validation-message service-error">Select a service</div>
+                                            </td>
+                                            <td><input type="number" step="0.01" name="amount[]" class="fi charge-amount" placeholder="0.00" required></td>
+                                            <td><input type="number" step="0.01" name="discount[]" class="fi charge-discount" placeholder="0.00"></td>
+                                            <td><input type="number" step="0.01" name="philhealth[]" class="fi charge-philhealth" placeholder="0.00"></td>
+                                            <td><input type="text" name="amount_due[]" class="fi charge-due" value="0.00" readonly style="background:#f8f6f3;color:#6b6259;font-family:'EB Garamond',Georgia,serif;font-size:14px;"></td>
+                                            <td style="text-align:center;">
+                                                <button type="button" class="remove-row" style="width:30px;height:30px;border-radius:8px;border:none;background:#fef2f2;color:#dc2626;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:auto;transition:background 0.15s;" onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fef2f2'">
+                                                    <i class="fas fa-trash" style="font-size:11px;"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Summary of Charges -->
+                        <div class="form-section">
+                            <h3 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:18px;color:#1a1410;margin-bottom:14px;">
+                                <i class="fas fa-calculator mr-2 text-purple-400"></i>Summary of Charges
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div class="summary-side accent">
+                                    <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#9b8f87;margin-bottom:12px;">Additional Charges</p>
+                                    <div class="space-y-3">
+                                        <div><div class="section-label">Non-PHF Meds</div><input type="number" step="0.01" name="non_phf_meds" class="fi" placeholder="0.00" required value="0"></div>
+                                        <div><div class="section-label">Hemodialysis Treatment</div><input type="number" step="0.01" name="hemodialysis" class="fi" placeholder="0.00" required value="0"></div>
+                                        <div><div class="section-label">Implant</div><input type="number" step="0.01" name="implant" class="fi" placeholder="0.00" required value="0"></div>
+                                    </div>
+                                </div>
+                                <div class="summary-side">
+                                    <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#9b8f87;margin-bottom:12px;">Total Calculation</p>
+                                    <div style="font-size:13px;color:#6b6259;display:flex;flex-direction:column;gap:8px;">
+                                        <div style="display:flex;justify-content:space-between;"><span>Hospital Subtotal</span><span style="font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#1a1410;" id="hospitalSubtotal">0.00</span></div>
+                                        <div style="display:flex;justify-content:space-between;"><span>Additional Charges</span><span style="font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#1a1410;" id="additionalCharges">0.00</span></div>
+                                        <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #ede8e2;"><span>Total Discounts</span><span style="font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#dc2626;" id="totalDiscounts">0.00</span></div>
+                                        <div style="display:flex;justify-content:space-between;"><span>PhilHealth Deductions</span><span style="font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#1a7a42;" id="philhealthDeductions">0.00</span></div>
+                                    </div>
+                                    <div class="total-display">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                                            <span style="font-size:13px;font-weight:600;color:#c4b8ae;">Total Amount Due</span>
+                                            <span class="amount" id="totalDue">₱0.00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button type="reset" id="resetForm" class="btn btn-ghost"><i class="fas fa-redo"></i>Reset Form</button>
+                            <button type="button" id="saveBill" class="btn btn-green"><i class="fas fa-save"></i>Save Billing Record</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ── ACTIVE RECORDS TAB ──────────────── -->
+            <div id="recordsTab" class="tab-content mt-4">
+
+                <% if (statistics) { %>
+                <!-- Stat Cards Row 1 -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                    <div class="stat-card c-blue">
+                        <div class="stat-icon bg-blue-100 text-blue-600"><i class="fas fa-file-invoice"></i></div>
+                        <div class="stat-value text-blue-600"><%= statistics.totalTransactions %></div>
+                        <div class="stat-label">Total Transactions</div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:100%"></div></div>
+                    </div>
+                    <div class="stat-card c-green">
+                        <div class="stat-icon bg-green-100 text-green-600"><i class="fas fa-calendar-day"></i></div>
+                        <div class="stat-value text-green-600"><%= statistics.todaysTransactions %></div>
+                        <div class="stat-label">Today's Transactions</div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:<%= statistics.todaysTransactions > 0 ? '100' : '0' %>%"></div></div>
+                    </div>
+                    <div class="stat-card c-purple">
+                        <div class="stat-icon bg-purple-100 text-purple-600"><i class="fas fa-money-bill-wave"></i></div>
+                        <div class="stat-value compact text-purple-600">₱<%= statistics.totalAmount %></div>
+                        <div class="stat-label">Total Amount</div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:100%"></div></div>
+                    </div>
+                    <div class="stat-card c-orange">
+                        <div class="stat-icon bg-orange-100 text-orange-600"><i class="fas fa-calculator"></i></div>
+                        <div class="stat-value compact text-orange-600">₱<%= statistics.averageBill %></div>
+                        <div class="stat-label">Average Bill</div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:100%"></div></div>
+                    </div>
+                </div>
+                <!-- Stat Cards Row 2 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div class="stat-card c-red">
+                        <div class="stat-icon bg-red-100 text-red-600"><i class="fas fa-exchange-alt"></i></div>
+                        <div class="minmax-row">
+                            <div class="minmax-item">
+                                <div class="stat-label">Min Bill</div>
+                                <div class="minmax-value text-red-600">₱<%= statistics.minBill %></div>
+                            </div>
+                            <i class="fas fa-arrow-right minmax-arrow"></i>
+                            <div class="minmax-item right">
+                                <div class="stat-label">Max Bill</div>
+                                <div class="minmax-value text-red-600">₱<%= statistics.maxBill %></div>
+                            </div>
+                        </div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:100%"></div></div>
+                    </div>
+                    <div class="stat-card c-teal">
+                        <div class="stat-icon bg-teal-100 text-teal-600"><i class="fas fa-coins"></i></div>
+                        <div class="stat-value compact text-teal-600">₱<%= statistics.todaysTotal %></div>
+                        <div class="stat-label">Today's Total Amount</div>
+                        <div class="stat-progress"><div class="stat-progress-fill" style="width:<%= statistics.todaysTotal > 0 ? '100' : '0' %>%"></div></div>
+                    </div>
+                </div>
+                <% } %>
+
+                <div class="table-card">
+                    <div class="table-card-header">
+                        <h2 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:22px;color:#fff;margin-bottom:3px;">Active Billing Records</h2>
+                        <p style="font-size:12.5px;color:#9b9189;">View and manage active patient records</p>
+                    </div>
+                    <div class="p-5">
+                        <!-- Search + Delete All -->
+                        <div class="flex gap-3 mb-5">
+                            <div class="search-wrap flex-1">
+                                <input type="text" id="searchActiveRecords" class="fi" placeholder="Search patient name or hospital number…">
+                                <i class="fas fa-search search-icon"></i>
+                            </div>
+                            <button id="deleteAllBtn" class="btn btn-red"><i class="fas fa-trash"></i>Delete All</button>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full record-table" style="border-collapse:separate;border-spacing:0;">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th><th>Patient Name</th><th>Hospital #</th>
+                                        <th>Confinement</th><th>Ward</th><th>Total Due</th>
+                                        <th>Created At</th><th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activeRecordsTable">
+                                    <% if (records.length === 0) { %>
+                                    <tr><td colspan="8" style="text-align:center;padding:40px 14px;color:#9b8f87;">
+                                        <i class="fas fa-file-invoice" style="font-size:32px;display:block;margin-bottom:10px;color:#ede8e2;"></i>
+                                        No active billing records · Create one in the <strong>Create Bill</strong> tab
+                                    </td></tr>
+                                    <% } else { records.forEach(record => { %>
+                                    <tr class="record-row" data-id="<%= record.id %>">
+                                        <td style="color:#9b8f87;font-size:12px;">#<%= record.id %></td>
+                                        <td style="font-weight:600;color:#1a1410;"><%= record.name %></td>
+                                        <td style="color:#6b6259;"><%= record.hospital_number %></td>
+                                        <td style="font-size:12px;color:#6b6259;">
+                                            <%= new Date(record.confinement_start).toLocaleDateString() %> –
+                                            <%= new Date(record.confinement_end).toLocaleDateString() %>
+                                        </td>
+                                        <td>
+                                            <span class="ward-badge <%= record.ward==='Inpatient'?'ward-ip':record.ward==='Outpatient'?'ward-op':'ward-er' %>">
+                                                <%= record.ward %>
+                                            </span>
+                                        </td>
+                                        <td class="num" style="color:#1a1410;font-weight:600;">₱<%= record.total_due.toFixed(2) %></td>
+                                        <td style="font-size:12px;color:#9b8f87;">
+                                            <%= new Date(record.created_at).toLocaleDateString() %><br>
+                                            <span style="font-size:11px;"><%= new Date(record.created_at).toLocaleTimeString() %></span>
+                                        </td>
+                                        <td>
+                                            <div style="display:flex;gap:5px;">
+                                                <!-- PDF button — now triggers confirm modal -->
+                                                <button class="pdf-btn btn btn-green has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>"
+                                                    data-url="/generate-pdf/<%= record.id %>">
+                                                    <i class="fas fa-file-pdf"></i>PDF
+                                                    <span class="tip">Download PDF</span>
+                                                </button>
+                                                <!-- Print button — now triggers confirm modal -->
+                                                <button class="print-btn btn btn-blue has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>"
+                                                    data-url="/print-direct/<%= record.id %>">
+                                                    <i class="fas fa-print"></i>Print
+                                                    <span class="tip">Print Directly</span>
+                                                </button>
+                                                <button class="soft-delete-btn btn btn-yellow has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>">
+                                                    <i class="fas fa-trash"></i>Delete
+                                                    <span class="tip">Move to Trash</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <% }) } %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#9b8f87;">
+                            <span>Showing <span id="activeShowingFrom">1</span>–<span id="activeShowingTo"><%= records.length %></span> of <span id="activeTotalRecords"><%= records.length %></span> records
+                            <% if (statistics) { %> · Total: <strong style="color:#1a1410;font-family:'EB Garamond',Georgia,serif;font-size:14px;"><%= statistics.totalTransactions %></strong> transactions · <strong style="color:#1a7a42;font-family:'EB Garamond',Georgia,serif;font-size:14px;">₱<%= statistics.totalAmount %></strong><% } %>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── DELETED RECORDS TAB ─────────────── -->
+            <div id="deletedTab" class="tab-content mt-4">
+                <div class="table-card">
+                    <div class="table-card-header yellow">
+                        <h2 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:22px;color:#fff;margin-bottom:3px;">Deleted Records (Trash)</h2>
+                        <p style="font-size:12.5px;color:rgba(255,255,255,0.7);">Restore or permanently delete records</p>
+                    </div>
+                    <div class="p-5">
+
+                        <!-- ── MONTHLY HISTORY STRIP ── -->
+                        <div id="monthlyHistoryWrap" style="margin-bottom:20px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <i class="fas fa-calendar-alt" style="color:#d97706;font-size:14px;"></i>
+                                    <span style="font-size:13px;font-weight:700;color:#1a1410;letter-spacing:0.02em;">Monthly Deletion History</span>
+                                </div>
+                                <button id="toggleMonthlyHistory" onclick="toggleMonthlyHistory()"
+                                    style="font-size:11.5px;color:#d97706;background:none;border:none;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:4px;">
+                                    <i class="fas fa-chevron-up" id="toggleIcon"></i> Hide
+                                </button>
+                            </div>
+
+                            <div id="monthlyHistoryBody">
+                                <div id="monthChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"></div>
+                                <div id="monthBreakdown" style="display:none;background:#fffbf2;border:1px solid #fde68a;border-radius:10px;padding:14px 16px;margin-top:4px;">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                                        <span id="breakdownTitle" style="font-size:13px;font-weight:700;color:#92400e;"></span>
+                                        <button onclick="closeBreakdown()" style="background:none;border:none;cursor:pointer;color:#d97706;font-size:13px;"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                                            <thead>
+                                                <tr style="background:#fef3c7;">
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;border-radius:6px 0 0 6px;">ID</th>
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;">Patient Name</th>
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;">Hospital #</th>
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;">Ward</th>
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;">Total Due</th>
+                                                    <th style="padding:6px 10px;text-align:left;color:#92400e;font-weight:700;border-radius:0 6px 6px 0;">Deleted On</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="breakdownRows"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- ── END MONTHLY HISTORY STRIP ── -->
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                            <p style="font-size:12.5px;color:#9b8f87;"><i class="fas fa-info-circle mr-2 text-amber-500"></i>Records in trash can be restored or deleted permanently.</p>
+                            <div style="display:flex;gap:8px;">
+                                <button id="restoreAllBtn" class="btn btn-green" <% if (!deletedRecords || deletedRecords.length === 0) { %>disabled<% } %>>
+                                    <i class="fas fa-undo"></i>Restore All
+                                </button>
+                                <button id="emptyTrashBtn" class="btn btn-red" <% if (!deletedRecords || deletedRecords.length === 0) { %>disabled<% } %>>
+                                    <i class="fas fa-trash-alt"></i>Empty Trash
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="search-wrap mb-4">
+                            <input type="text" id="searchDeletedRecords" class="fi" placeholder="Search deleted records…">
+                            <i class="fas fa-search search-icon"></i>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full record-table" style="border-collapse:separate;border-spacing:0;">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th><th>Patient Name</th><th>Hospital #</th>
+                                        <th>Ward</th><th>Total Due</th><th>Deleted On</th><th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="deletedRecordsTable">
+                                    <% if (!deletedRecords || deletedRecords.length === 0) { %>
+                                    <tr><td colspan="7" style="text-align:center;padding:40px 14px;color:#9b8f87;">
+                                        <i class="fas fa-trash-alt" style="font-size:32px;display:block;margin-bottom:10px;color:#ede8e2;"></i>
+                                        Trash is empty
+                                    </td></tr>
+                                    <% } else { deletedRecords.forEach(record => { %>
+                                    <tr class="deleted-row" data-id="<%= record.id %>">
+                                        <td style="color:#9b8f87;font-size:12px;">#<%= record.id %></td>
+                                        <td style="font-weight:600;color:#1a1410;"><%= record.name %></td>
+                                        <td style="color:#6b6259;"><%= record.hospital_number %></td>
+                                        <td>
+                                            <span class="ward-badge <%= record.ward==='Inpatient'?'ward-ip':record.ward==='Outpatient'?'ward-op':'ward-er' %>">
+                                                <%= record.ward %>
+                                            </span>
+                                        </td>
+                                        <td class="num" style="color:#1a1410;font-weight:600;">₱<%= record.total_due.toFixed(2) %></td>
+                                        <td style="font-size:12px;color:#9b8f87;"><%= record.deleted_at || 'N/A' %></td>
+                                        <td>
+                                            <div style="display:flex;gap:5px;">
+                                                <!-- PDF button — confirm modal -->
+                                                <button class="pdf-btn btn btn-green has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>"
+                                                    data-url="/generate-pdf/<%= record.id %>">
+                                                    <i class="fas fa-file-pdf"></i>PDF<span class="tip">Download PDF</span>
+                                                </button>
+                                                <!-- Print button — confirm modal -->
+                                                <button class="print-btn btn btn-blue has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>"
+                                                    data-url="/print-direct/<%= record.id %>">
+                                                    <i class="fas fa-print"></i>Print<span class="tip">Print Directly</span>
+                                                </button>
+                                                <button class="restore-btn btn btn-green has-tip" style="padding:6px 10px;font-size:12px;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>">
+                                                    <i class="fas fa-undo"></i>Restore<span class="tip">Restore Record</span>
+                                                </button>
+                                                <button class="permanent-delete-btn btn btn-red has-tip" style="padding:6px 10px;font-size:12px;background:#991b1b;"
+                                                    data-id="<%= record.id %>" data-name="<%= record.name %>"
+                                                    data-hospital="<%= record.hospital_number %>" data-ward="<%= record.ward %>"
+                                                    data-total="<%= record.total_due.toFixed(2) %>">
+                                                    <i class="fas fa-trash-alt"></i>Delete<span class="tip">Delete Permanently</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <% }) } %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="margin-top:16px;font-size:12.5px;color:#9b8f87;">
+                            Showing <span id="deletedShowingFrom">1</span>–<span id="deletedShowingTo"><%= deletedRecords ? deletedRecords.length : 0 %></span> of
+                            <span id="deletedTotalRecords"><%= deletedRecords ? deletedRecords.length : 0 %></span> deleted records
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ── MONTHLY HISTORY SCRIPT ── -->
+    <script>
+    (function buildMonthlyHistory() {
+        const rows = document.querySelectorAll('#deletedRecordsTable .deleted-row');
+        if (!rows.length) {
+            document.getElementById('monthlyHistoryWrap').style.display = 'none';
+            return;
+        }
+        const monthMap = {};
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const deletedOn = cells[5] ? cells[5].textContent.trim() : 'N/A';
+            let key = 'Unknown', displayMonth = 'Unknown';
+            if (deletedOn && deletedOn !== 'N/A') {
+                const d = new Date(deletedOn);
+                if (!isNaN(d)) {
+                    const y = d.getFullYear(), m = d.getMonth();
+                    key = `${y}-${String(m+1).padStart(2,'0')}`;
+                    displayMonth = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+                }
+            }
+            if (!monthMap[key]) monthMap[key] = { label: displayMonth, records: [] };
+            monthMap[key].records.push({
+                id: cells[0]?.textContent.trim() || '',
+                name: cells[1]?.textContent.trim() || '',
+                hospital: cells[2]?.textContent.trim() || '',
+                ward: cells[3]?.textContent.trim() || '',
+                total: cells[4]?.textContent.trim() || '',
+                date: deletedOn
+            });
+        });
+        const sorted = Object.entries(monthMap).sort((a, b) => b[0].localeCompare(a[0]));
+        const chipsEl = document.getElementById('monthChips');
+        sorted.forEach(([key, val]) => {
+            const chip = document.createElement('button');
+            chip.setAttribute('data-key', key);
+            chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:100px;border:1.5px solid #fde68a;background:#fffbf2;font-size:12px;font-weight:600;color:#92400e;cursor:pointer;transition:all 0.15s;';
+            chip.innerHTML = `<i class="fas fa-calendar" style="font-size:10px;color:#d97706;"></i>${val.label}<span style="background:#f59e0b;color:#fff;border-radius:100px;padding:1px 7px;font-size:11px;font-weight:700;">${val.records.length}</span>`;
+            chip.addEventListener('mouseenter', () => { chip.style.background='#fef3c7'; chip.style.borderColor='#f59e0b'; });
+            chip.addEventListener('mouseleave', () => { if (!chip.classList.contains('active-chip')) { chip.style.background='#fffbf2'; chip.style.borderColor='#fde68a'; } });
+            chip.addEventListener('click', () => showBreakdown(key, val, chip));
+            chipsEl.appendChild(chip);
+        });
+        const totalLine = document.createElement('p');
+        totalLine.style.cssText = 'font-size:11.5px;color:#9b8f87;margin-top:6px;';
+        totalLine.innerHTML = `<i class="fas fa-layer-group" style="margin-right:4px;color:#d97706;"></i><strong style="color:#1a1410;">${rows.length}</strong> total deleted records across <strong style="color:#1a1410;">${sorted.length}</strong> month${sorted.length !== 1 ? 's' : ''}`;
+        document.getElementById('monthlyHistoryBody').appendChild(totalLine);
+    })();
+
+    function showBreakdown(key, val, clickedChip) {
+        const breakdown = document.getElementById('monthBreakdown');
+        if (breakdown.getAttribute('data-key') === key && breakdown.style.display !== 'none') { closeBreakdown(); return; }
+        document.querySelectorAll('#monthChips button').forEach(c => { c.classList.remove('active-chip'); c.style.background='#fffbf2'; c.style.borderColor='#fde68a'; });
+        clickedChip.classList.add('active-chip'); clickedChip.style.background='#fef3c7'; clickedChip.style.borderColor='#f59e0b';
+        document.getElementById('breakdownTitle').textContent = `${val.label} — ${val.records.length} record${val.records.length !== 1 ? 's' : ''} deleted`;
+        breakdown.setAttribute('data-key', key);
+        const tbody = document.getElementById('breakdownRows');
+        tbody.innerHTML = '';
+        val.records.forEach((r, i) => {
+            const tr = document.createElement('tr');
+            tr.style.background = i % 2 === 0 ? '#fff' : '#fffbf2';
+            tr.innerHTML = `<td style="padding:6px 10px;color:#9b8f87;font-size:12px;">${r.id}</td><td style="padding:6px 10px;font-weight:600;color:#1a1410;">${r.name}</td><td style="padding:6px 10px;color:#6b6259;">${r.hospital}</td><td style="padding:6px 10px;">${r.ward}</td><td style="padding:6px 10px;font-weight:600;color:#1a1410;">${r.total}</td><td style="padding:6px 10px;font-size:12px;color:#9b8f87;">${r.date}</td>`;
+            tbody.appendChild(tr);
+        });
+        breakdown.style.display = 'block';
+    }
+
+    function closeBreakdown() {
+        const breakdown = document.getElementById('monthBreakdown');
+        breakdown.style.display = 'none'; breakdown.removeAttribute('data-key');
+        document.querySelectorAll('#monthChips button').forEach(c => { c.classList.remove('active-chip'); c.style.background='#fffbf2'; c.style.borderColor='#fde68a'; });
+    }
+
+    let monthlyVisible = true;
+    function toggleMonthlyHistory() {
+        monthlyVisible = !monthlyVisible;
+        document.getElementById('monthlyHistoryBody').style.display = monthlyVisible ? '' : 'none';
+        document.getElementById('toggleIcon').className = monthlyVisible ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+        document.getElementById('toggleMonthlyHistory').childNodes[2].textContent = monthlyVisible ? ' Hide' : ' Show';
+    }
+    </script>
+
+    <script>
+        /* ── HELPERS ──────────────────────────────── */
+        function escapeSelector(s) {
+            return s.replace(/([!"#$%&'()*+,\-./:;<=>?@[\\\]^`{|}~])/g, '\\$1');
+        }
+
+        function buildDetailHTML(name, hospital, ward, total) {
+            return `
+                <div class="modal-detail-row"><span class="lbl">Patient Name</span><span class="val">${name}</span></div>
+                <div class="modal-detail-row"><span class="lbl">Hospital #</span><span class="val">${hospital}</span></div>
+                <div class="modal-detail-row"><span class="lbl">Ward</span><span class="val">${ward}</span></div>
+                <div class="modal-detail-row"><span class="lbl">Total Due</span><span class="val">₱${total}</span></div>
+            `;
+        }
+
+        /* ── TOAST ───────────────────────────────── */
+        function showToast(message, type = 'success') {
+            const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle', warning:'fa-exclamation-triangle' };
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i><span style="flex:1;">${message}</span><button class="toast-close">&times;</button>`;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => t.classList.add('show'), 10);
+            t.querySelector('.toast-close').addEventListener('click', () => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); });
+            setTimeout(() => { if (t.parentNode) { t.classList.remove('show'); setTimeout(() => t.remove(), 300); } }, 5000);
+        }
+
+        /* ── MODALS ──────────────────────────────── */
+        function openModal(id)  { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+            document.body.style.overflow = 'auto';
+            if (id === 'permanentDeleteModal') { document.getElementById('deleteConfirmation').value = ''; document.getElementById('confirmPermanentDelete').disabled = true; }
+            if (id === 'emptyTrashModal')      { document.getElementById('emptyTrashConfirmation').value = ''; document.getElementById('confirmEmptyTrash').disabled = true; }
+        }
+        document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
+
+        /* ── TABS ────────────────────────────────── */
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById(this.dataset.tab + 'Tab').classList.add('active');
+            });
+        });
+
+        /* ── CALCULATE TOTALS ────────────────────── */
+        function calculateTotals() {
+            let hospitalSubtotal = 0, totalDiscounts = 0, philhealthDeductions = 0;
+            document.querySelectorAll('.charge-row').forEach(row => {
+                const aI = row.querySelector('.charge-amount');
+                const dI = row.querySelector('.charge-discount');
+                const pI = row.querySelector('.charge-philhealth');
+                let a = parseFloat(aI.value) || 0;
+                let d = parseFloat(dI.value) || 0;
+                let p = parseFloat(pI.value) || 0;
+                if (a > 250000) { a = 250000; aI.value = 250000; }
+                d = Math.max(d, 0); p = Math.max(p, 0);
+                if (d + p > a) { p = Math.max(0, p - ((d + p) - a)); pI.value = p.toFixed(2); }
+                row.querySelector('.charge-due').value = Math.max(0, a - d - p).toFixed(2);
+                hospitalSubtotal += a; totalDiscounts += d; philhealthDeductions += p;
+            });
+            const nonPHF = parseFloat(document.querySelector('[name="non_phf_meds"]').value) || 0;
+            const hemo   = parseFloat(document.querySelector('[name="hemodialysis"]').value) || 0;
+            const impl   = parseFloat(document.querySelector('[name="implant"]').value) || 0;
+            const add    = nonPHF + hemo + impl;
+            document.getElementById('hospitalSubtotal').textContent    = hospitalSubtotal.toFixed(2);
+            document.getElementById('additionalCharges').textContent   = add.toFixed(2);
+            document.getElementById('totalDiscounts').textContent      = totalDiscounts.toFixed(2);
+            document.getElementById('philhealthDeductions').textContent = philhealthDeductions.toFixed(2);
+            document.getElementById('totalDue').textContent            = '₱' + Math.max(0, hospitalSubtotal + add - totalDiscounts - philhealthDeductions).toFixed(2);
+        }
+
+        /* ── CHARGE ROW FACTORY ──────────────────── */
+        function makeChargeRow() {
+            const serviceOptions = `
+                <option value="">Select Service</option>
+                <option>Drugs and Medicines</option><option>Medicines</option>
+                <option>Laboratory</option><option>Medical Supplies</option>
+                <option>X-ray</option><option>ECG</option><option>CT Scan</option>
+                <option>Ultrasound</option><option>Oxygen</option>
+                <option value="Rnb">Room and Board (R&amp;B)</option>
+                <option value="OR/DR">OR / DR</option><option>Diagnostic</option>
+                <option>Implant</option><option>Epoetin</option>
+                <option>Hospital Bill</option><option>Hemodialysis Sessions</option><option>Others</option>`;
+            const tr = document.createElement('tr');
+            tr.className = 'charge-row';
+            tr.innerHTML = `
+                <td><select name="service[]" class="fi" style="min-width:160px;" required>${serviceOptions}</select></td>
+                <td><input type="number" step="0.01" name="amount[]" class="fi charge-amount" placeholder="0.00" required></td>
+                <td><input type="number" step="0.01" name="discount[]" class="fi charge-discount" placeholder="0.00"></td>
+                <td><input type="number" step="0.01" name="philhealth[]" class="fi charge-philhealth" placeholder="0.00"></td>
+                <td><input type="text" name="amount_due[]" class="fi charge-due" value="0.00" readonly style="background:#f8f6f3;color:#6b6259;font-family:'EB Garamond',Georgia,serif;font-size:14px;"></td>
+                <td style="text-align:center;">
+                    <button type="button" class="remove-row" style="width:30px;height:30px;border-radius:8px;border:none;background:#fef2f2;color:#dc2626;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:auto;">
+                        <i class="fas fa-trash" style="font-size:11px;"></i>
+                    </button>
+                </td>`;
+            tr.querySelectorAll('input').forEach(i => i.addEventListener('input', calculateTotals));
+            tr.querySelector('.remove-row').addEventListener('click', () => { tr.remove(); calculateTotals(); });
+            return tr;
+        }
+
+        /* ── VALIDATION ──────────────────────────── */
+        function validateField(field) {
+            const err = document.querySelector(`.${escapeSelector(field.name)}-error`);
+            if (!field.value) { field.classList.add('validation-error'); if (err) err.style.display = 'block'; return false; }
+            field.classList.remove('validation-error'); if (err) err.style.display = 'none'; return true;
+        }
+
+        function validateForm() {
+            let ok = true;
+            document.querySelectorAll('#billingForm [required]').forEach(f => { if (!validateField(f)) ok = false; });
+            if (!document.querySelectorAll('.charge-row').length) { showToast('Please add at least one charge item', 'error'); ok = false; }
+            return ok;
+        }
+
+        /* ── DOM READY ───────────────────────────── */
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Add charge
+            document.getElementById('addCharge').addEventListener('click', () => {
+                document.getElementById('chargesTable').appendChild(makeChargeRow());
+            });
+
+            // Delegated remove
+            document.addEventListener('click', e => {
+                if (e.target.closest('.remove-row')) {
+                    e.target.closest('tr').remove(); calculateTotals();
+                }
+            });
+
+            calculateTotals();
+
+            document.querySelectorAll('[name="non_phf_meds"],[name="hemodialysis"],[name="implant"]').forEach(i => i.addEventListener('input', calculateTotals));
+            document.querySelectorAll('.charge-amount,.charge-discount,.charge-philhealth').forEach(i => i.addEventListener('input', calculateTotals));
+
+            // Reset
+            document.getElementById('resetForm').addEventListener('click', () => {
+                document.querySelectorAll('.validation-error').forEach(el => el.classList.remove('validation-error'));
+                document.querySelectorAll('.validation-message').forEach(el => el.style.display = 'none');
+                const tb = document.getElementById('chargesTable');
+                while (tb.children.length > 1) tb.removeChild(tb.lastChild);
+                const fr = tb.querySelector('.charge-row');
+                fr.querySelector('select').selectedIndex = 0;
+                fr.querySelectorAll('input').forEach(i => { if (i.name !== 'amount_due[]') i.value = ''; });
+                fr.querySelector('.charge-due').value = '0.00';
+                calculateTotals();
+                showToast('Form has been reset', 'info');
+            });
+
+            // Save bill
+            document.getElementById('saveBill').addEventListener('click', async () => {
+                if (!validateForm()) { showToast('Please fill all required fields', 'error'); return; }
+                try {
+                    const formData = new FormData(document.getElementById('billingForm'));
+                    const services = [];
+                    document.querySelectorAll('.charge-row').forEach(row => {
+                        services.push({ service: row.querySelector('[name="service[]"]').value, amount: row.querySelector('[name="amount[]"]').value, discount: row.querySelector('[name="discount[]"]').value, philhealth: row.querySelector('[name="philhealth[]"]').value, amount_due: row.querySelector('[name="amount_due[]"]').value });
+                    });
+                    formData.append('services_json', JSON.stringify(services));
+                    const result = await (await fetch('/submit-main-form', { method: 'POST', body: formData })).json();
+                    if (result.message) {
+                        showToast('Billing record saved successfully!', 'success');
+                        document.getElementById('billingForm').reset(); calculateTotals();
+                        setTimeout(() => { document.querySelector('[data-tab="records"]').click(); location.reload(); }, 2000);
+                    } else throw new Error(result.error || 'Failed to save record');
+                } catch (err) { showToast(`Error: ${err.message}`, 'error'); }
+            });
+
+            // ── MODAL TRIGGERS (delegated) ───────────
+            document.addEventListener('click', e => {
+
+                // ── PDF confirm ──
+                const pb = e.target.closest('.pdf-btn');
+                if (pb) {
+                    e.preventDefault();
+                    document.getElementById('pdfRecordDetails').innerHTML = buildDetailHTML(pb.dataset.name, pb.dataset.hospital, pb.dataset.ward, pb.dataset.total);
+                    document.getElementById('confirmPdfLink').href = pb.dataset.url;
+                    openModal('pdfConfirmModal');
+                    return;
+                }
+
+                // ── Print confirm ──
+                const prb = e.target.closest('.print-btn');
+                if (prb) {
+                    e.preventDefault();
+                    document.getElementById('printRecordDetails').innerHTML = buildDetailHTML(prb.dataset.name, prb.dataset.hospital, prb.dataset.ward, prb.dataset.total);
+                    document.getElementById('confirmPrintLink').href = prb.dataset.url;
+                    openModal('printConfirmModal');
+                    return;
+                }
+
+                // ── Soft delete ──
+                const sd = e.target.closest('.soft-delete-btn');
+                if (sd) {
+                    document.getElementById('softDeleteRecordDetails').innerHTML = buildDetailHTML(sd.dataset.name, sd.dataset.hospital, sd.dataset.ward, sd.dataset.total);
+                    document.getElementById('confirmSoftDelete').onclick = () => softDeleteRecord(sd.dataset.id);
+                    openModal('softDeleteModal');
+                    return;
+                }
+
+                // ── Restore ──
+                const rb = e.target.closest('.restore-btn');
+                if (rb) {
+                    document.getElementById('restoreRecordDetails').innerHTML = buildDetailHTML(rb.dataset.name, rb.dataset.hospital, rb.dataset.ward, rb.dataset.total);
+                    document.getElementById('confirmRestore').onclick = () => restoreRecord(rb.dataset.id);
+                    openModal('restoreModal');
+                    return;
+                }
+
+                // ── Permanent delete ──
+                const pd = e.target.closest('.permanent-delete-btn');
+                if (pd) {
+                    document.getElementById('permanentDeleteRecordDetails').innerHTML = buildDetailHTML(pd.dataset.name, pd.dataset.hospital, pd.dataset.ward, pd.dataset.total);
+                    document.getElementById('confirmPermanentDelete').onclick = () => permanentDeleteRecord(pd.dataset.id);
+                    openModal('permanentDeleteModal');
+                    return;
+                }
+            });
+
+            // Empty trash
+            document.getElementById('emptyTrashBtn').addEventListener('click', () => {
+                document.getElementById('trashCount').textContent = <%= deletedRecords ? deletedRecords.length : 0 %>;
+                openModal('emptyTrashModal');
+            });
+            document.getElementById('confirmEmptyTrash').onclick = emptyTrash;
+
+            // Restore all
+            document.getElementById('restoreAllBtn').addEventListener('click', () => {
+                if (confirm('Restore all deleted records?')) restoreAllRecords();
+            });
+
+            // Delete all active
+            document.getElementById('deleteAllBtn').addEventListener('click', () => {
+                if (confirm('Move all active records to trash?')) deleteAllRecords();
+            });
+
+            // Confirmation inputs
+            document.getElementById('deleteConfirmation').addEventListener('input', function () {
+                document.getElementById('confirmPermanentDelete').disabled = this.value !== 'DELETE';
+            });
+            document.getElementById('emptyTrashConfirmation').addEventListener('input', function () {
+                document.getElementById('confirmEmptyTrash').disabled = this.value !== 'EMPTY TRASH';
+            });
+
+            // Search — active
+            document.getElementById('searchActiveRecords').addEventListener('input', function () {
+                const q = this.value.toLowerCase(); let vis = 0;
+                document.querySelectorAll('#activeRecordsTable .record-row').forEach(r => {
+                    const show = r.cells[1].textContent.toLowerCase().includes(q) || r.cells[2].textContent.toLowerCase().includes(q);
+                    r.style.display = show ? '' : 'none'; if (show) vis++;
+                });
+                document.getElementById('activeShowingTo').textContent = vis;
+            });
+
+            // Search — deleted
+            document.getElementById('searchDeletedRecords').addEventListener('input', function () {
+                const q = this.value.toLowerCase(); let vis = 0;
+                document.querySelectorAll('#deletedRecordsTable .deleted-row').forEach(r => {
+                    const show = r.cells[1].textContent.toLowerCase().includes(q) || r.cells[2].textContent.toLowerCase().includes(q);
+                    r.style.display = show ? '' : 'none'; if (show) vis++;
+                });
+                document.getElementById('deletedShowingTo').textContent = vis;
+            });
+        });
+
+        /* ── ASYNC ACTIONS ───────────────────────── */
+        async function softDeleteRecord(id) {
+            try {
+                const r = await (await fetch(`/admin/soft-delete/${id}`, { method: 'DELETE', headers: {'Content-Type':'application/json'} })).json();
+                if (r.success) {
+                    showToast(r.message, 'success'); closeModal('softDeleteModal');
+                    document.querySelector(`.record-row[data-id="${id}"]`)?.remove();
+                    updateTabCount('records', -1); updateTabCount('deleted', +1);
+                    document.getElementById('activeShowingTo').textContent = document.querySelectorAll('#activeRecordsTable .record-row').length;
+                } else showToast(r.message, 'error');
+            } catch { showToast('Error moving record to trash', 'error'); }
+        }
+
+        async function restoreRecord(id) {
+            try {
+                const r = await (await fetch(`/admin/restore/${id}`, { method: 'PATCH', headers: {'Content-Type':'application/json'} })).json();
+                if (r.success) {
+                    showToast(r.message, 'success'); closeModal('restoreModal');
+                    document.querySelector(`.deleted-row[data-id="${id}"]`)?.remove();
+                    updateTabCount('deleted', -1); updateTabCount('records', +1);
+                    const dl = document.querySelectorAll('#deletedRecordsTable .deleted-row').length;
+                    document.getElementById('deletedShowingTo').textContent = dl;
+                    document.getElementById('deletedTotalRecords').textContent = dl;
+                } else showToast(r.message, 'error');
+            } catch { showToast('Error restoring record', 'error'); }
+        }
+
+        async function permanentDeleteRecord(id) {
+            try {
+                const r = await (await fetch(`/admin/permanent-delete/${id}`, { method: 'DELETE', headers: {'Content-Type':'application/json'} })).json();
+                if (r.success) {
+                    showToast(r.message, 'success'); closeModal('permanentDeleteModal');
+                    document.querySelector(`.deleted-row[data-id="${id}"]`)?.remove();
+                    updateTabCount('deleted', -1);
+                    const dl = document.querySelectorAll('#deletedRecordsTable .deleted-row').length;
+                    document.getElementById('deletedShowingTo').textContent = dl;
+                    document.getElementById('deletedTotalRecords').textContent = dl;
+                } else showToast(r.message, 'error');
+            } catch { showToast('Error permanently deleting record', 'error'); }
+        }
+
+        async function emptyTrash() {
+            try {
+                const r = await (await fetch('/admin/empty-trash', { method: 'DELETE', headers: {'Content-Type':'application/json'} })).json();
+                if (r.success) {
+                    showToast(r.message, 'success'); closeModal('emptyTrashModal');
+                    document.querySelectorAll('#deletedRecordsTable .deleted-row').forEach(row => row.remove());
+                    document.getElementById('deletedShowingTo').textContent = 0;
+                    document.getElementById('deletedTotalRecords').textContent = 0;
+                    const btn = document.querySelector('.tab-button[data-tab="deleted"] .count-badge');
+                    if (btn) btn.remove();
+                    document.getElementById('emptyTrashBtn').disabled = true;
+                    document.getElementById('restoreAllBtn').disabled = true;
+                } else showToast(r.message, 'error');
+            } catch { showToast('Error emptying trash', 'error'); }
+        }
+
+        async function restoreAllRecords() {
+            const ids = [...document.querySelectorAll('.deleted-row')].map(r => r.dataset.id);
+            if (!ids.length) { showToast('No records to restore', 'info'); return; }
+            try {
+                for (const id of ids) await fetch(`/admin/restore/${id}`, { method: 'PATCH', headers: {'Content-Type':'application/json'} });
+                showToast(`Restored ${ids.length} records`, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } catch { showToast('Error restoring all records', 'error'); }
+        }
+
+        async function deleteAllRecords() {
+            const ids = [...document.querySelectorAll('#activeRecordsTable .record-row')].map(r => r.dataset.id);
+            if (!ids.length) { showToast('No active records to delete', 'info'); return; }
+            try {
+                for (const id of ids) await fetch(`/admin/soft-delete/${id}`, { method: 'DELETE', headers: {'Content-Type':'application/json'} });
+                showToast(`Moved ${ids.length} records to trash`, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } catch { showToast('Error deleting all records', 'error'); }
+        }
+
+        /* ── TAB BADGE HELPER ────────────────────── */
+        function updateTabCount(tab, delta) {
+            const btn = document.querySelector(`.tab-button[data-tab="${tab}"]`);
+            const badge = btn.querySelector('.count-badge');
+            if (badge) {
+                const n = parseInt(badge.textContent) + delta;
+                if (n <= 0) badge.remove(); else badge.textContent = n;
+            } else if (delta > 0) {
+                btn.insertAdjacentHTML('beforeend', `<span class="count-badge badge-red">1</span>`);
+            }
+        }
+    </script>
+</body>
+</html>

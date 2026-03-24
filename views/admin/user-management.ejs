@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ── BASE ─────────────────────────────────── */
+        * { box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #f4f0eb; }
+
+        /* ── TOAST ───────────────────────────────── */
+        #toastContainer { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500; padding: 12px 18px; border-radius: 10px; opacity: 0; transform: translateY(10px); transition: all 0.26s ease; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.14); min-width: 240px; max-width: 340px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #1a3a2a; color: #6ee7a8; border: 1px solid rgba(110,231,168,0.2); }
+        .toast.error   { background: #3a1a1a; color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+        .toast.info    { background: #1a2a3a; color: #93c5fd; border: 1px solid rgba(147,197,253,0.2); }
+        .toast.warning { background: #3a2e1a; color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+        .toast-close { background: none; border: none; color: inherit; cursor: pointer; font-size: 15px; opacity: 0.7; padding: 0; margin-left: auto; }
+        .toast-close:hover { opacity: 1; }
+
+        /* ── STAT CARDS ──────────────────────────── */
+        .stat-card {
+            background: #faf8f5; border-radius: 14px; padding: 18px 18px 14px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; gap: 7px;
+            overflow: hidden; position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; }
+        .stat-card.c-blue::before   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+        .stat-card.c-green::before  { background: linear-gradient(90deg,#22c55e,#4ade80); }
+        .stat-card.c-purple::before { background: linear-gradient(90deg,#a855f7,#c084fc); }
+        .stat-card.c-orange::before { background: linear-gradient(90deg,#f97316,#fb923c); }
+
+        .stat-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+        .stat-value { font-family: 'EB Garamond', Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; }
+        .stat-value.compact { font-size: 20px; }
+        .stat-label { font-size: 11px; font-weight: 700; color: #9b8f87; text-transform: uppercase; letter-spacing: 0.06em; }
+        .stat-sub { font-size: 12px; color: #9b8f87; }
+        .stat-progress { height: 3px; border-radius: 2px; background: #ede8e2; margin-top: auto; overflow: hidden; }
+        .stat-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+        .c-blue   .stat-progress-fill { background: #3b82f6; }
+        .c-green  .stat-progress-fill { background: #22c55e; }
+        .c-purple .stat-progress-fill { background: #a855f7; }
+        .c-orange .stat-progress-fill { background: #f97316; }
+
+        /* ── CHART CARDS ─────────────────────────── */
+        .chart-card {
+            background: #faf8f5; border-radius: 14px; padding: 20px 22px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .chart-toggle { display: flex; gap: 5px; }
+        .chart-toggle-btn {
+            width: 30px; height: 30px; border-radius: 7px; border: 1px solid #ede8e2;
+            background: #f0ece7; color: #9b8f87; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; font-size: 12px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .chart-toggle-btn:hover { background: #e5dfd8; color: #1a1410; }
+        .chart-toggle-btn.active { background: #1a1410; color: #fff; border-color: #1a1410; }
+
+        /* ── TABLE CARD ──────────────────────────── */
+        .table-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.07); overflow: hidden; border: 1px solid #ede8e2; }
+        .table-card-header { background: #1a1410; padding: 18px 22px; }
+
+        .table-scroll { overflow-x: auto; }
+        .table-scroll::-webkit-scrollbar { height: 5px; }
+        .table-scroll::-webkit-scrollbar-track { background: #f8f6f3; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #d5cfc7; border-radius: 3px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f8f6f3; color: #9b8f87;
+            font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.07em;
+            padding: 11px 14px; border-bottom: 1px solid #ede8e2;
+            white-space: nowrap; text-align: left;
+        }
+        thead th:first-child { padding-left: 20px; }
+        thead th:last-child  { padding-right: 20px; }
+
+        tbody tr { border-bottom: 1px solid #f4f0eb; transition: background 0.12s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover td { background: #faf8f5; }
+
+        td { padding: 11px 14px; vertical-align: middle; font-size: 13px; color: #4a4340; background: #fff; }
+        td:first-child { padding-left: 20px; }
+        td:last-child  { padding-right: 20px; }
+
+        .user-name  { font-weight: 600; color: #1a1410; font-size: 13.5px; }
+        .user-email { font-size: 12px; color: #9b8f87; margin-top: 2px; }
+        .date-main  { font-size: 13px; color: #4a4340; }
+        .date-sub   { font-size: 11px; color: #9b8f87; margin-top: 2px; }
+        .num        { font-family: 'EB Garamond', Georgia, serif; font-size: 14px; }
+
+        /* Role badges */
+        .role-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid; }
+        .role-admin { background: #f3e8ff; color: #7e22ce; border-color: rgba(126,34,206,0.2); }
+        .role-user  { background: #eff6ff; color: #1d4ed8; border-color: rgba(29,78,216,0.15); }
+
+        /* Status indicators */
+        .status-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
+        .status-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+        .s-active   .status-dot { background: #1a7a42; animation: pulse 2s infinite; }
+        .s-idle     .status-dot { background: #d97706; }
+        .s-inactive .status-dot { background: #dc2626; }
+        .s-active   { color: #1a7a42; }
+        .s-idle     { color: #d97706; }
+        .s-inactive { color: #dc2626; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.8)} }
+
+        /* Action buttons */
+        .act-btn {
+            width: 30px; height: 30px; border-radius: 8px; border: 1px solid;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 12px; cursor: pointer;
+            transition: background 0.15s, transform 0.15s;
+            background: none;
+        }
+        .act-btn:hover { transform: translateY(-1px); }
+        .act-view   { color: #1a7a42; border-color: rgba(26,122,66,0.2);  background: #e6f9ef; }
+        .act-view:hover { background: #c6f0d8; }
+        .act-edit   { color: #1d4ed8; border-color: rgba(29,78,216,0.15); background: #eff6ff; }
+        .act-edit:hover { background: #dbeafe; }
+        .act-delete { color: #dc2626; border-color: rgba(220,38,38,0.2);  background: #fef2f2; }
+        .act-delete:hover { background: #fecaca; }
+
+        /* Tooltip */
+        .has-tip { position: relative; }
+        .tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a1410; color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 100; }
+        .tip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: #1a1410; }
+        .has-tip:hover .tip { opacity: 1; }
+
+        /* Toolbar inputs */
+        .fi {
+            padding: 8px 12px; border: 1px solid #e0dbd5; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 13px; color: #1a1410;
+            background: #fff; outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .fi:focus { border-color: #c4a882; box-shadow: 0 0 0 3px rgba(196,168,130,0.18); }
+        .fi::placeholder { color: #c4b8ae; }
+        .search-wrap { position: relative; }
+        .search-wrap .fi { padding-left: 32px; width: 220px; }
+        .search-wrap i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #c4b8ae; font-size: 12px; pointer-events: none; }
+        select.fi { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239b8f87' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: scale(0.97); }
+        .btn-ghost  { background: #f0ece7; color: #4a4340; border: 1px solid #ede8e2; }
+        .btn-ghost:hover { background: #e5dfd8; }
+        .btn-dark   { background: #1a1410; color: #fff; }
+        .btn-dark:hover { background: #2e2a26; }
+        .btn-red    { background: #dc2626; color: #fff; }
+        .btn-red:hover { background: #b91c1c; }
+        .btn-green  { background: #1a7a42; color: #fff; }
+        .btn-green:hover { background: #155f34; }
+        .btn-blue   { background: #1d4ed8; color: #fff; }
+        .btn-blue:hover { background: #1e40af; }
+        .btn-yellow { background: #d97706; color: #fff; }
+        .btn-yellow:hover { background: #b45309; }
+
+        /* Section label */
+        .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #9b8f87; margin-bottom: 5px; }
+
+        /* ── MODALS ──────────────────────────────── */
+        .modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(10,8,6,0.62);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            z-index: 9000; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; animation: fadeIn 0.22s ease; }
+
+        @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(22px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+        @keyframes shimmer { 0%,100%{background-position:0%} 50%{background-position:100%} }
+        @keyframes blink   { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .modal-box {
+            background: #faf8f5; border-radius: 20px;
+            width: calc(100% - 32px); max-width: 440px; overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06);
+            animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .modal-box.wide { max-width: 600px; }
+
+        .modal-stripe { height: 3px; background-size: 200% 100%; animation: shimmer 2s ease infinite; }
+        .ms-red    { background: linear-gradient(90deg,#dc2626,#f87171,#dc2626); }
+        .ms-blue   { background: linear-gradient(90deg,#1d4ed8,#60a5fa,#1d4ed8); }
+        .ms-green  { background: linear-gradient(90deg,#1a7a42,#4ade80,#1a7a42); }
+        .ms-dark   { background: linear-gradient(90deg,#1a1410,#9b8f87,#1a1410); }
+        .ms-yellow { background: linear-gradient(90deg,#d97706,#fbbf24,#d97706); }
+
+        .modal-inner { padding: 24px 26px 22px; }
+
+        .modal-icon-wrap { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; border: 1.5px solid; }
+        .modal-icon-wrap svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .mi-red    { background: #fef2f2; border-color: rgba(220,38,38,0.2);  color: #dc2626; }
+        .mi-blue   { background: #eff6ff; border-color: rgba(29,78,216,0.2);  color: #1d4ed8; }
+        .mi-green  { background: #e6f9ef; border-color: rgba(26,122,66,0.2);  color: #1a7a42; }
+        .mi-dark   { background: #f0ece7; border-color: #ede8e2; color: #4a4340; }
+        .mi-yellow { background: #fffbeb; border-color: rgba(217,119,6,0.25); color: #d97706; }
+
+        .modal-tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 3px 9px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; border: 1px solid; }
+        .mt-red    { background: #fef2f2; color: #dc2626; border-color: rgba(220,38,38,0.2); }
+        .mt-blue   { background: #eff6ff; color: #1d4ed8; border-color: rgba(29,78,216,0.2); }
+        .mt-green  { background: #e6f9ef; color: #1a7a42; border-color: rgba(26,122,66,0.2); }
+        .mt-dark   { background: #f0ece7; color: #4a4340; border-color: #ede8e2; }
+        .mt-yellow { background: #fffbeb; color: #d97706; border-color: rgba(217,119,6,0.2); }
+        .modal-dot { width: 6px; height: 6px; border-radius: 50%; animation: blink 1.4s ease-in-out infinite; }
+        .md-red { background: #dc2626; } .md-blue { background: #1d4ed8; } .md-green { background: #1a7a42; } .md-dark { background: #9b8f87; } .md-yellow { background: #d97706; }
+
+        .modal-title { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 22px; color: #1a1410; line-height: 1.2; margin-bottom: 6px; }
+        .modal-desc  { font-size: 13px; color: #7a6f68; line-height: 1.7; margin-bottom: 14px; }
+        .modal-desc strong { color: #1a1410; font-weight: 600; }
+
+        .modal-divider { height: 1px; background: #ede8e2; margin: 16px -26px; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+        /* Form inputs inside modals */
+        .modal-fi {
+            width: 100%; padding: 9px 13px;
+            border: 1px solid #e0dbd5; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 13.5px; color: #1a1410;
+            background: #fff; outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .modal-fi:focus { border-color: #c4a882; box-shadow: 0 0 0 3px rgba(196,168,130,0.18); }
+        .modal-fi::placeholder { color: #c4b8ae; }
+        select.modal-fi { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239b8f87' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+        /* Warning box */
+        .modal-warning { background: #fef2f2; border: 1px solid rgba(220,38,38,0.2); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 12.5px; color: #991b1b; line-height: 1.6; }
+        .modal-warning .w-title { font-weight: 700; font-size: 13px; color: #dc2626; margin-bottom: 2px; }
+
+        /* User detail rows */
+        .detail-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 9px 12px; background: #fff; border: 1px solid #ede8e2; border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; gap: 12px; }
+        .detail-row .lbl { color: #9b8f87; font-weight: 500; white-space: nowrap; }
+        .detail-row .val { color: #1a1410; font-weight: 600; text-align: right; }
+        .detail-row .val.mono { font-family: monospace; font-size: 11px; font-weight: 400; color: #6b6259; }
+
+        /* Stat chips on header */
+        .stat-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+        .stat-chip { display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 100px; font-size: 12px; font-weight: 600; border: 1px solid; }
+        .chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+        .chip-total  { background: #f0ece7; color: #4a4340; border-color: #ede8e2; }
+        .chip-total .chip-dot { background: #9b8f87; }
+        .chip-active { background: #e6f9ef; color: #1a7a42; border-color: rgba(26,122,66,0.2); }
+        .chip-active .chip-dot { background: #1a7a42; animation: blink 1.4s ease-in-out infinite; }
+        .chip-inactive { background: #fef2f2; color: #dc2626; border-color: rgba(220,38,38,0.2); }
+        .chip-inactive .chip-dot { background: #dc2626; }
+        .chip-admin { background: #f3e8ff; color: #7e22ce; border-color: rgba(126,34,206,0.2); }
+        .chip-admin .chip-dot { background: #a855f7; }
+    </style>
+</head>
+<body>
+<div class="min-h-screen flex">
+
+    <!-- ── SIDEBAR ─────────────────────────────── -->
+    <aside class="w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-2xl font-bold flex items-center text-white">
+                <span>Malasakit Admin</span>
+            </h1>
+        </div>
+        <nav class="mt-6 px-4 space-y-2">
+            <a href="/admin/dashboard" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Dashboard</a>
+            <a href="/admin/user-management" class="flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg">User Management</a>
+            <a href="/patient/admin" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Patient Concerns</a>
+            <a href="/admin/main-form" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Statement Of Account</a>
+            <a href="/admin/reports" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Report Templates</a>
+            <a href="/admin/statistics" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Monthly Statistics</a>
+            <a href="/admin/feedback" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Feedback</a>
+        </nav>
+    </aside>
+
+    <%- include('../partials/header') %>
+
+    <!-- ── MAIN ────────────────────────────────── -->
+    <main class="flex-1 ml-64" style="padding: 2.25rem 2.5rem; padding-top: 5.5rem;">
+
+        <!-- Page Header -->
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;">
+            <div>
+                <h1 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:30px;color:#1a1410;line-height:1.15;margin-bottom:3px;">User Management</h1>
+                <p style="font-size:13px;color:#9b8f87;font-weight:500;">Manage system users and their permissions</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <% if (stats) { %>
+                <div class="stat-chips">
+                    <div class="stat-chip chip-total"><span class="chip-dot"></span><%= stats.totalUsers || 0 %> Total</div>
+                    <div class="stat-chip chip-active"><span class="chip-dot"></span><%= stats.activeLast7Days || 0 %> Active</div>
+                    <div class="stat-chip chip-inactive"><span class="chip-dot"></span><%= stats.neverLoggedIn || 0 %> Inactive</div>
+                    <div class="stat-chip chip-admin"><span class="chip-dot"></span><%= stats.adminCount || 0 %> Admins</div>
+                </div>
+                <% } %>
+                <button onclick="openDeleteAllModal()" class="btn btn-red" style="margin-left:8px;">
+                    <i class="fas fa-trash" style="font-size:11px;"></i>Delete All
+                </button>
+            </div>
+        </div>
+
+        <!-- ── STAT CARDS ──────────────────────── -->
+        <% if (stats) { %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card c-blue">
+                <div class="stat-icon bg-blue-100 text-blue-600"><i class="fas fa-users"></i></div>
+                <div class="stat-value text-blue-600"><%= stats.totalUsers || 0 %></div>
+                <div class="stat-label">Total Users</div>
+                <div class="stat-sub">Admins: <%= stats.adminCount || 0 %> &nbsp;·&nbsp; <span style="font-family:'EB Garamond',Georgia,serif;font-size:13px;"><%= stats.adminPercentage || 0 %>%</span></div>
+                <div class="stat-progress"><div class="stat-progress-fill" style="width:<%= stats.adminPercentage || 0 %>%"></div></div>
+            </div>
+            <div class="stat-card c-green">
+                <div class="stat-icon bg-green-100 text-green-600"><i class="fas fa-user-check"></i></div>
+                <div class="stat-value text-green-600"><%= stats.activeLast7Days || 0 %></div>
+                <div class="stat-label">Active (Last 7 Days)</div>
+                <div class="stat-sub">Activity Rate: <span style="font-family:'EB Garamond',Georgia,serif;font-size:13px;"><%= stats.activePercentage || 0 %>%</span></div>
+                <div class="stat-progress"><div class="stat-progress-fill" style="width:<%= stats.activePercentage || 0 %>%"></div></div>
+            </div>
+            <div class="stat-card c-purple">
+                <div class="stat-icon bg-purple-100 text-purple-600"><i class="fas fa-chart-pie"></i></div>
+                <div class="stat-value compact">
+                    <span style="color:#7e22ce;"><%= stats.adminCount || 0 %></span>
+                    <span style="color:#ede8e2;font-size:18px;margin:0 4px;">|</span>
+                    <span style="color:#1d4ed8;"><%= stats.userCount || 0 %></span>
+                </div>
+                <div class="stat-label">Distribution</div>
+                <div class="stat-sub">Admins / Regular Users</div>
+            </div>
+            <div class="stat-card c-orange">
+                <div class="stat-icon bg-orange-100 text-orange-600"><i class="fas fa-user-times"></i></div>
+                <div class="stat-value text-orange-600"><%= stats.neverLoggedIn || 0 %></div>
+                <div class="stat-label">Never Logged In</div>
+                <% if (stats.totalUsers > 0) { %>
+                <div class="stat-sub">Inactive: <span style="font-family:'EB Garamond',Georgia,serif;font-size:13px;"><%= Math.round((stats.neverLoggedIn / stats.totalUsers) * 100) %>%</span></div>
+                <div class="stat-progress"><div class="stat-progress-fill" style="width:<%= Math.round((stats.neverLoggedIn / stats.totalUsers) * 100) %>%"></div></div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- ── CHARTS ─────────────────────────── -->
+        <% if (monthlyRegistrations) { %>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+            <div class="chart-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <div>
+                        <p style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:17px;color:#1a1410;">Registrations</p>
+                        <p style="font-size:11.5px;color:#9b8f87;margin-top:1px;">Last 6 months</p>
+                    </div>
+                    <div class="chart-toggle">
+                        <button class="chart-toggle-btn active" id="reg-bar-btn" onclick="changeChartType('registration','bar');setActive('reg','bar')"><i class="fas fa-chart-bar"></i></button>
+                        <button class="chart-toggle-btn" id="reg-line-btn" onclick="changeChartType('registration','line');setActive('reg','line')"><i class="fas fa-chart-line"></i></button>
+                    </div>
+                </div>
+                <canvas id="registrationChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <div>
+                        <p style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:17px;color:#1a1410;">Role Distribution</p>
+                        <p style="font-size:11.5px;color:#9b8f87;margin-top:1px;">Admin vs. regular users</p>
+                    </div>
+                    <div class="chart-toggle">
+                        <button class="chart-toggle-btn active" id="role-pie-btn" onclick="changeChartType('role','pie');setActive('role','pie')"><i class="fas fa-circle"></i></button>
+                        <button class="chart-toggle-btn" id="role-doughnut-btn" onclick="changeChartType('role','doughnut');setActive('role','doughnut')"><i class="fas fa-circle-notch"></i></button>
+                    </div>
+                </div>
+                <canvas id="roleChart"></canvas>
+            </div>
+        </div>
+        <% } %>
+        <% } %>
+
+        <!-- ── USER TABLE ──────────────────────── -->
+        <div class="table-card">
+            <div class="table-card-header">
+                <h2 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:20px;color:#fff;margin-bottom:2px;">All Users</h2>
+                <p style="font-size:12px;color:#9b9189;" id="tableSubtitle">
+                    Showing <span id="visibleCount"><%= users.length %></span> of <%= users.length %> users
+                    <% if (stats) { %> · <span style="color:#6ee7a8;"><%= stats.activeLast7Days %> active</span> · <span style="color:#f87171;"><%= stats.neverLoggedIn %> never logged in</span><% } %>
+                </p>
+            </div>
+            <div style="padding:14px 18px;border-bottom:1px solid #f0ece7;display:flex;justify-content:space-between;align-items:center;background:#faf8f5;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <div class="search-wrap">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchUsers" class="fi" placeholder="Search name or email…">
+                    </div>
+                    <select id="filterRole" class="fi" onchange="filterTable()">
+                        <option value="">All Roles</option>
+                        <option value="Admin">Admin</option>
+                        <option value="User">User</option>
+                    </select>
+                </div>
+                <button onclick="openAddUserModal()" class="btn btn-dark" style="font-size:12.5px;padding:7px 14px;">
+                    <i class="fas fa-user-plus" style="font-size:11px;"></i>Add User
+                </button>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Created</th>
+                            <th>Last Login</th>
+                            <th>Status</th>
+                            <th style="text-align:right;padding-right:20px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (users.length === 0) { %>
+                        <tr><td colspan="7" style="text-align:center;padding:40px 14px;color:#9b8f87;">
+                            <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:10px;color:#ede8e2;"></i>
+                            No users found
+                        </td></tr>
+                        <% } else { users.forEach(user => {
+                            const isActive = user.last_login ? (new Date() - new Date(user.last_login) < 7*24*60*60*1000) : false;
+                            const neverLoggedIn = !user.last_login;
+                        %>
+                        <tr class="user-row" data-role="<%= user.role %>" data-name="<%= user.name.toLowerCase() %>" data-email="<%= user.email.toLowerCase() %>">
+                            <td>
+                                <div class="user-name"><%= user.name %></div>
+                            </td>
+                            <td><span style="font-size:13px;color:#6b6259;"><%= user.email %></span></td>
+                            <td>
+                                <span class="role-badge <%= user.role === 'Admin' ? 'role-admin' : 'role-user' %>">
+                                    <%= user.role %>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="date-main"><%= new Date(user.created_at).toLocaleDateString() %></div>
+                                <div class="date-sub"><%= new Date(user.created_at).toLocaleTimeString() %></div>
+                            </td>
+                            <td>
+                                <% if (user.last_login) { %>
+                                <div class="date-main"><%= new Date(user.last_login).toLocaleDateString() %></div>
+                                <div class="date-sub"><%= new Date(user.last_login).toLocaleTimeString() %></div>
+                                <% } else { %>
+                                <span style="font-size:12.5px;font-weight:600;color:#dc2626;">Never</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (neverLoggedIn) { %>
+                                <span class="status-wrap s-inactive"><span class="status-dot"></span>Inactive</span>
+                                <% } else if (isActive) { %>
+                                <span class="status-wrap s-active"><span class="status-dot"></span>Active</span>
+                                <% } else { %>
+                                <span class="status-wrap s-idle"><span class="status-dot"></span>Idle</span>
+                                <% } %>
+                            </td>
+                            <td style="padding-right:20px;">
+                                <div style="display:flex;gap:5px;justify-content:flex-end;">
+                                    <button onclick="viewUserDetails('<%= user.id %>')" class="act-btn act-view has-tip">
+                                        <i class="fas fa-eye"></i><span class="tip">View Details</span>
+                                    </button>
+                                    <button onclick="openEditModal('<%= user.id %>','<%= user.name %>','<%= user.email %>','<%= user.role %>')" class="act-btn act-edit has-tip">
+                                        <i class="fas fa-edit"></i><span class="tip">Edit User</span>
+                                    </button>
+                                    <button onclick="openDeleteModal('<%= user.id %>','<%= user.name %>')" class="act-btn act-delete has-tip">
+                                        <i class="fas fa-trash"></i><span class="tip">Delete User</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }) } %>
+                    </tbody>
+                </table>
+            </div>
+            <div style="padding:12px 20px;border-top:1px solid #f0ece7;display:flex;justify-content:space-between;align-items:center;background:#faf8f5;">
+                <span style="font-size:12.5px;color:#9b8f87;">Total: <strong style="color:#1a1410;font-family:'EB Garamond',Georgia,serif;font-size:14px;"><%= users.length %></strong> users</span>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════
+     ADD USER MODAL
+═══════════════════════════════════════════════ -->
+<div id="addUserModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-stripe ms-dark"></div>
+        <div class="modal-inner">
+            <div class="modal-icon-wrap mi-dark">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            </div>
+            <div class="modal-tag mt-dark"><span class="modal-dot md-dark"></span>New User</div>
+            <h3 class="modal-title">Add a new user</h3>
+            <form id="addUserForm">
+                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px;">
+                    <div>
+                        <div class="section-label">Full Name</div>
+                        <input type="text" name="name" class="modal-fi" placeholder="Name" required>
+                    </div>
+                    <div>
+                        <div class="section-label">Email Address</div>
+                        <input type="email" name="email" class="modal-fi" placeholder="email@example.com" required>
+                    </div>
+                    <div>
+                        <div class="section-label">Role</div>
+                        <select name="role" class="modal-fi" required>
+                            <option value="User">User</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a4340;cursor:pointer;">
+                        <input type="checkbox" name="sendEmail" class="accent-amber-600" style="width:15px;height:15px;border-radius:4px;">
+                        Send welcome email with credentials
+                    </label>
+                </div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeAddUserModal()" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-dark"><i class="fas fa-user-plus" style="font-size:11px;"></i>Add User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     EDIT USER MODAL
+═══════════════════════════════════════════════ -->
+<div id="editModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-stripe ms-blue"></div>
+        <div class="modal-inner">
+            <div class="modal-icon-wrap mi-blue">
+                <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </div>
+            <div class="modal-tag mt-blue"><span class="modal-dot md-blue"></span>Edit User</div>
+            <h3 class="modal-title">Update user details</h3>
+            <form id="editForm">
+                <input type="hidden" name="id" id="editUserId">
+                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px;">
+                    <div>
+                        <div class="section-label">Full Name</div>
+                        <input type="text" name="name" id="editUserName" class="modal-fi" required>
+                    </div>
+                    <div>
+                        <div class="section-label">Email Address</div>
+                        <input type="email" name="email" id="editUserEmail" class="modal-fi" required>
+                    </div>
+                    <div>
+                        <div class="section-label">Role</div>
+                        <select name="role" id="editUserRole" class="modal-fi" required>
+                            <option value="Admin">Admin</option>
+                            <option value="User">User</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-divider"></div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeEditModal()" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-blue"><i class="fas fa-save" style="font-size:11px;"></i>Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DELETE USER MODAL
+═══════════════════════════════════════════════ -->
+<div id="deleteModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-stripe ms-red"></div>
+        <div class="modal-inner">
+            <div class="modal-icon-wrap mi-red">
+                <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            </div>
+            <div class="modal-tag mt-red"><span class="modal-dot md-red"></span>Delete User</div>
+            <h3 class="modal-title">Delete this user?</h3>
+            <div class="modal-warning">
+                <p class="w-title"><i class="fas fa-exclamation-triangle mr-1"></i>This cannot be undone</p>
+                <p>The account for <strong id="deleteUserName"></strong> will be permanently removed.</p>
+            </div>
+            <div class="modal-divider"></div>
+            <div class="modal-actions">
+                <button onclick="closeDeleteModal()" class="btn btn-ghost">Cancel</button>
+                <button onclick="confirmDelete()" class="btn btn-red"><i class="fas fa-trash" style="font-size:11px;"></i>Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DELETE ALL MODAL
+═══════════════════════════════════════════════ -->
+<div id="deleteAllModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-stripe ms-red"></div>
+        <div class="modal-inner">
+            <div class="modal-icon-wrap mi-red">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="modal-tag mt-red"><span class="modal-dot md-red"></span>Delete All</div>
+            <h3 class="modal-title">Delete all users?</h3>
+            <div class="modal-warning">
+                <p class="w-title"><i class="fas fa-exclamation-triangle mr-1"></i>This cannot be undone</p>
+                <p>All user accounts will be removed except your own. This action is irreversible.</p>
+            </div>
+            <div class="modal-divider"></div>
+            <div class="modal-actions">
+                <button onclick="closeDeleteAllModal()" class="btn btn-ghost">Cancel</button>
+                <button onclick="confirmDeleteAll()" class="btn btn-red"><i class="fas fa-trash" style="font-size:11px;"></i>Delete All</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     USER DETAILS MODAL
+═══════════════════════════════════════════════ -->
+<div id="userDetailsModal" class="modal">
+    <div class="modal-box wide">
+        <div class="modal-stripe ms-green"></div>
+        <div class="modal-inner">
+            <div class="modal-icon-wrap mi-green">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="modal-tag mt-green"><span class="modal-dot md-green"></span>User Details</div>
+            <h3 class="modal-title" id="detailsModalTitle">User Profile</h3>
+            <div id="userDetailsContent"></div>
+            <div class="modal-divider"></div>
+            <div class="modal-actions">
+                <button onclick="closeUserDetailsModal()" class="btn btn-ghost">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* ── STATE ───────────────────────────────── */
+    let userIdToDelete = null;
+    let registrationChart = null;
+    let roleChart = null;
+
+    /* ── MODAL HELPERS ───────────────────────── */
+    function openModal(id)  { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = 'auto'; }
+
+    function openAddUserModal()    { openModal('addUserModal'); }
+    function closeAddUserModal()   { closeModal('addUserModal'); }
+    function openEditModal(id, name, email, role) {
+        document.getElementById('editUserId').value    = id;
+        document.getElementById('editUserName').value  = name;
+        document.getElementById('editUserEmail').value = email;
+        document.getElementById('editUserRole').value  = role;
+        openModal('editModal');
+    }
+    function closeEditModal()      { closeModal('editModal'); }
+    function openDeleteModal(id, name) {
+        userIdToDelete = id;
+        document.getElementById('deleteUserName').textContent = name;
+        openModal('deleteModal');
+    }
+    function closeDeleteModal()    { closeModal('deleteModal'); userIdToDelete = null; }
+    function openDeleteAllModal()  { openModal('deleteAllModal'); }
+    function closeDeleteAllModal() { closeModal('deleteAllModal'); }
+    function closeUserDetailsModal() { closeModal('userDetailsModal'); }
+
+    /* Backdrop + ESC */
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') ['addUserModal','editModal','deleteModal','deleteAllModal','userDetailsModal'].forEach(closeModal);
+    });
+
+    /* ── TOAST ───────────────────────────────── */
+    function showToast(message, type = 'success') {
+        const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle', warning:'fa-exclamation-triangle' };
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}"></i><span style="flex:1;">${message}</span><button class="toast-close">&times;</button>`;
+        document.getElementById('toastContainer').appendChild(t);
+        setTimeout(() => t.classList.add('show'), 10);
+        t.querySelector('.toast-close').addEventListener('click', () => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); });
+        setTimeout(() => { if (t.parentNode) { t.classList.remove('show'); setTimeout(() => t.remove(), 300); } }, 5000);
+    }
+
+    /* ── FILTER ──────────────────────────────── */
+    function filterTable() {
+        const q = document.getElementById('searchUsers').value.toLowerCase();
+        const r = document.getElementById('filterRole').value;
+        let vis = 0;
+        document.querySelectorAll('.user-row').forEach(row => {
+            const match = (row.dataset.name.includes(q) || row.dataset.email.includes(q)) && (!r || row.dataset.role === r);
+            row.style.display = match ? '' : 'none';
+            if (match) vis++;
+        });
+        document.getElementById('visibleCount').textContent = vis;
+    }
+    document.getElementById('searchUsers').addEventListener('input', filterTable);
+
+    /* ── CHARTS ──────────────────────────────── */
+    function setActive(chart, type) {
+        if (chart === 'reg') {
+            document.getElementById('reg-bar-btn').classList.toggle('active', type === 'bar');
+            document.getElementById('reg-line-btn').classList.toggle('active', type === 'line');
+        } else {
+            document.getElementById('role-pie-btn').classList.toggle('active', type === 'pie');
+            document.getElementById('role-doughnut-btn').classList.toggle('active', type === 'doughnut');
+        }
+    }
+
+    function changeChartType(name, type) {
+        const chart = name === 'registration' ? registrationChart : roleChart;
+        if (chart) { chart.config.type = type; chart.update(); }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        <% if (stats && monthlyRegistrations) { %>
+        // Registration chart
+        const regCtx = document.getElementById('registrationChart')?.getContext('2d');
+        if (regCtx) {
+            const md = JSON.parse('<%- JSON.stringify(monthlyRegistrations) %>');
+            registrationChart = new Chart(regCtx, {
+                type: 'bar',
+                data: {
+                    labels: md.map(i => new Date(i.month+'-01').toLocaleDateString('en-US',{month:'short',year:'numeric'})),
+                    datasets: [{ label: 'New Users', data: md.map(i => i.count), backgroundColor: 'rgba(26,20,16,0.75)', borderColor: '#1a1410', borderWidth: 1, borderRadius: 6 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f0ece7' } }, x: { grid: { display: false } } } }
+            });
+        }
+
+        // Role chart
+        const roleCtx = document.getElementById('roleChart')?.getContext('2d');
+        if (roleCtx) {
+            roleChart = new Chart(roleCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Admins', 'Regular Users'],
+                    datasets: [{ data: [<%= stats.adminCount||0 %>, <%= stats.userCount||0 %>], backgroundColor: ['rgba(126,34,206,0.8)', 'rgba(29,78,216,0.8)'], borderColor: ['rgba(126,34,206,1)', 'rgba(29,78,216,1)'], borderWidth: 2 }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true } }, tooltip: { callbacks: { label: ctx => { const t = ctx.dataset.data.reduce((a,b)=>a+b,0); return `${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed/t*100)}%)`; } } } } }
+            });
+        }
+        <% } %>
+    });
+
+    /* ── CRUD ACTIONS ────────────────────────── */
+    function confirmDelete() {
+        if (!userIdToDelete) return;
+        fetch(`/users/delete/${userIdToDelete}`, { method: 'POST', headers: {'Content-Type':'application/json'} })
+            .then(r => r.json())
+            .then(d => { if (d.success) { showToast('User deleted successfully!'); setTimeout(() => location.reload(), 1000); } else showToast(d.message, 'error'); closeDeleteModal(); })
+            .catch(() => { showToast('Error deleting user', 'error'); closeDeleteModal(); });
+    }
+
+    function confirmDeleteAll() {
+        fetch('/users/delete-all', { method: 'DELETE', headers: {'Content-Type':'application/json'} })
+            .then(r => r.json())
+            .then(d => { if (d.success) { showToast('All users deleted!'); setTimeout(() => location.reload(), 1000); } else showToast(d.message, 'error'); closeDeleteAllModal(); })
+            .catch(() => { showToast('Error deleting users', 'error'); closeDeleteAllModal(); });
+    }
+
+    function viewUserDetails(userId) {
+        fetch(`/users/details/${userId}`)
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) { showToast('Failed to load user details', 'error'); return; }
+                const u = d.user;
+                const isActive = u.last_login ? (new Date() - new Date(u.last_login) < 7*24*60*60*1000) : false;
+                const statusLabel = !u.last_login ? '<span style="color:#dc2626;font-weight:600;">Inactive</span>' : isActive ? '<span style="color:#1a7a42;font-weight:600;">Active</span>' : '<span style="color:#d97706;font-weight:600;">Idle</span>';
+                const roleColor = u.role === 'Admin' ? '#7e22ce' : '#1d4ed8';
+                document.getElementById('detailsModalTitle').textContent = u.name;
+                document.getElementById('userDetailsContent').innerHTML = `
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+                        <div class="detail-row"><span class="lbl">Full Name</span><span class="val">${u.name}</span></div>
+                        <div class="detail-row"><span class="lbl">Role</span><span class="val" style="color:${roleColor};">${u.role}</span></div>
+                        <div class="detail-row" style="grid-column:span 2"><span class="lbl">Email</span><span class="val">${u.email}</span></div>
+                        <div class="detail-row"><span class="lbl">Created</span><span class="val">${new Date(u.created_at).toLocaleString()}</span></div>
+                        <div class="detail-row"><span class="lbl">Last Login</span><span class="val">${u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}</span></div>
+                        <div class="detail-row"><span class="lbl">Last Logout</span><span class="val">${u.last_logout ? new Date(u.last_logout).toLocaleString() : 'Never'}</span></div>
+                        <div class="detail-row"><span class="lbl">Status</span><span class="val">${statusLabel}</span></div>
+                        <div class="detail-row" style="grid-column:span 2"><span class="lbl">User ID</span><span class="val mono">${u.id}</span></div>
+                    </div>
+                    <div style="display:flex;gap:8px;padding-top:4px;">
+                        <button onclick="closeUserDetailsModal();openEditModal('${u.id}','${u.name}','${u.email}','${u.role}')" class="btn btn-blue" style="font-size:12.5px;padding:7px 14px;"><i class="fas fa-edit" style="font-size:11px;"></i>Edit User</button>
+                        <button onclick="resetUserPassword('${u.id}')" class="btn btn-yellow" style="font-size:12.5px;padding:7px 14px;"><i class="fas fa-key" style="font-size:11px;"></i>Reset Password</button>
+                    </div>`;
+                openModal('userDetailsModal');
+            })
+            .catch(() => showToast('Error loading user details', 'error'));
+    }
+
+    function resetUserPassword(userId) {
+        if (!confirm("Reset this user's password?")) return;
+        fetch(`/users/reset-password/${userId}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(d => { if (d.success) { showToast('Password reset email sent!'); closeUserDetailsModal(); } else showToast(d.message, 'error'); })
+            .catch(() => showToast('Error resetting password', 'error'));
+    }
+
+    /* ── FORM SUBMISSIONS ────────────────────── */
+    document.getElementById('addUserForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this).entries());
+        fetch('/users/add', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })
+            .then(r => r.json())
+            .then(d => { if (d.success) { showToast('User added successfully!'); closeAddUserModal(); setTimeout(() => location.reload(), 1500); } else showToast(d.message, 'error'); })
+            .catch(() => showToast('Error adding user', 'error'));
+    });
+
+    document.getElementById('editForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = { id: document.getElementById('editUserId').value, name: document.getElementById('editUserName').value, email: document.getElementById('editUserEmail').value, role: document.getElementById('editUserRole').value };
+        fetch(`/users/edit/${data.id}`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })
+            .then(r => r.json())
+            .then(d => { if (d.success) { showToast('User updated successfully!'); setTimeout(() => location.reload(), 1500); } else showToast(d.message, 'error'); closeEditModal(); })
+            .catch(() => { showToast('Error updating user', 'error'); closeEditModal(); });
+    });
+</script>
+</body>
+</html>

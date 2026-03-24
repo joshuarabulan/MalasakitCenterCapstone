@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Statistics Report</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- DM Sans · Sans Serif · EB Garamond (formal numbers) -->
+    <link href="https://fonts.googleapis.com/css2?family=Sans+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #f4f0eb; }
+
+        /* ── FORMAL NUMBER FONT ──────────────────── */
+        .num {
+            font-family: 'EB Garamond', Georgia, serif;
+            font-variant-numeric: lining-nums;
+            letter-spacing: 0.01em;
+        }
+
+        /* ── SCROLLBAR ───────────────────────────── */
+        .sticky-table-container::-webkit-scrollbar { width: 6px; height: 6px; }
+        .sticky-table-container::-webkit-scrollbar-track { background: #f0ece7; border-radius: 4px; }
+        .sticky-table-container::-webkit-scrollbar-thumb { background: #c4b8ae; border-radius: 4px; }
+        .sticky-table-container::-webkit-scrollbar-thumb:hover { background: #9b8f87; }
+        .sticky-table-container { overflow-x: auto; max-height: 70vh; border: 1px solid #ede8e2; border-radius: 10px; }
+
+        /* ── TABLE ───────────────────────────────── */
+        .sticky-table { min-width: 1500px; border-collapse: separate; border-spacing: 0; width: 100%; }
+        .sticky-table th, .sticky-table td {
+            padding: 11px 14px; text-align: center;
+            border-right: 1px solid #ede8e2; border-bottom: 1px solid #ede8e2;
+            background-color: #fff; font-size: 13px;
+        }
+        /* Numbers in table body use EB Garamond */
+        .sticky-table td:not(:first-child) {
+            font-family: 'EB Garamond', Georgia, serif;
+            font-size: 14px; letter-spacing: 0.01em;
+        }
+        .sticky-table th {
+            background-color: #f8f6f3; font-weight: 700; font-size: 11px;
+            text-transform: uppercase; letter-spacing: 0.05em; color: #9b8f87;
+            position: sticky; top: 0; z-index: 20;
+        }
+        .sticky-table th:first-child, .sticky-table td:first-child {
+            position: sticky; left: 0; z-index: 10;
+            border-left: 1px solid #ede8e2; min-width: 180px;
+            text-align: left; font-weight: 600; color: #2e2a26;
+            font-family: 'DM Sans', sans-serif; font-size: 13px;
+        }
+        .sticky-table th:first-child { z-index: 30; }
+        .sticky-table thead tr:first-child th { top: 0; z-index: 40; }
+        .sticky-table thead tr:nth-child(2) th { top: 41px; z-index: 30; }
+        .sticky-table tbody tr:nth-child(even) td { background-color: #faf8f5; }
+        .sticky-table tbody tr:hover td { background-color: #f5f0ea !important; }
+        .sticky-table .highlight-cell { background-color: #fef2f2; color: #c0392b; font-weight: 600; }
+        .sticky-table .grand-total th { background-color: #f0ece7; font-weight: 700; color: #1a1410; }
+
+        /* ── STAT CARDS ──────────────────────────── */
+        .stat-card {
+            background: #faf8f5; border-radius: 14px; padding: 20px 18px 16px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative; overflow: hidden; font-family: 'DM Sans', sans-serif;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; }
+        .gradient-1::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .gradient-2::before { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .gradient-3::before { background: linear-gradient(90deg, #a855f7, #c084fc); }
+        .gradient-4::before { background: linear-gradient(90deg, #f97316, #fb923c); }
+        .gradient-5::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .gradient-6::before { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+        .gradient-7::before { background: linear-gradient(90deg, #ec4899, #f472b6); }
+        .gradient-8::before { background: linear-gradient(90deg, #84cc16, #a3e635); }
+
+        .stat-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-bottom: 12px; }
+
+        /* Stat numbers: EB Garamond */
+        .stat-value { font-family: 'EB Garamond', Georgia, serif; font-size: 32px; color: #1a1410; line-height: 1; letter-spacing: -0.01em; margin-bottom: 3px; font-weight: 500; }
+        .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #9b8f87; margin-bottom: 8px; }
+        .stat-trend { font-size: 11.5px; font-weight: 500; display: flex; align-items: center; gap: 5px; color: #6b6259; }
+        .stat-trend.positive { color: #1a7a42; }
+        .stat-trend.neutral  { color: #7a6f68; }
+        .stat-badge { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 20px; letter-spacing: 0.02em; }
+        .progress-container { margin-top: 12px; height: 3px; background: #ede8e2; border-radius: 2px; overflow: hidden; }
+        .progress-bar { height: 100%; border-radius: 2px; transition: width 0.8s ease; }
+        .gradient-1 .progress-bar { background: #3b82f6; }
+        .gradient-2 .progress-bar { background: #22c55e; }
+        .gradient-3 .progress-bar { background: #a855f7; }
+        .gradient-4 .progress-bar { background: #f97316; }
+        .gradient-5 .progress-bar { background: #ef4444; }
+        .gradient-6 .progress-bar { background: #06b6d4; }
+        .gradient-7 .progress-bar { background: #ec4899; }
+        .gradient-8 .progress-bar { background: #84cc16; }
+
+        .stat-aside-label { font-size: 10.5px; font-weight: 500; color: #9b8f87; text-align: right; }
+        .stat-aside-value { font-family: 'EB Garamond', Georgia, serif; font-size: 20px; text-align: right; line-height: 1; font-weight: 500; }
+        .range-value { font-family: 'EB Garamond', Georgia, serif; font-size: 20px; color: #1a1410; letter-spacing: 0.01em; line-height: 1; font-weight: 500; }
+        .range-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9b8f87; margin-top: 2px; }
+        .ward-value { font-family: 'EB Garamond', Georgia, serif; font-size: 22px; line-height: 1; letter-spacing: 0.01em; font-weight: 500; }
+        .ward-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #9b8f87; margin-top: 3px; }
+
+        /* ── BUTTONS ─────────────────────────────── */
+        .btn-action {
+            display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 600; border: none; cursor: pointer;
+            transition: background 0.18s, transform 0.18s, box-shadow 0.18s; letter-spacing: 0.01em; text-decoration: none;
+        }
+        .btn-action:hover { transform: translateY(-1px); }
+        .btn-action:active { transform: scale(0.97); }
+        .btn-action:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+        .btn-green { background: #1a7a42; color: #fff; box-shadow: 0 4px 14px rgba(26,122,66,0.25); }
+        .btn-green:hover { background: #155f34; box-shadow: 0 6px 20px rgba(26,122,66,0.38); }
+        .btn-blue  { background: #1d4ed8; color: #fff; box-shadow: 0 4px 14px rgba(29,78,216,0.25); }
+        .btn-blue:hover  { background: #1e40af; box-shadow: 0 6px 20px rgba(29,78,216,0.38); }
+        .btn-ghost { background: #f0ece7; color: #4a4340; border: 1px solid #ede8e2; box-shadow: none; }
+        .btn-ghost:hover { background: #e5dfd8; color: #1a1410; }
+
+        /* ── INSIGHT BANNER ──────────────────────── */
+        .insight-banner { background: #faf8f5; border: 1px solid #ede8e2; border-radius: 14px; padding: 20px 24px; margin-bottom: 28px; }
+
+        /* ── TABLE CARD ──────────────────────────── */
+        .table-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.07); overflow: hidden; border: 1px solid #ede8e2; }
+        .table-card-header { background: #1a1410; padding: 22px 24px; }
+
+        /* ── MINI STATS ──────────────────────────── */
+        .mini-stat { text-align: center; padding: 14px 16px; background: #faf8f5; border-radius: 10px; border: 1px solid #ede8e2; }
+        .mini-stat-value { font-family: 'EB Garamond', Georgia, serif; font-size: 24px; color: #1a1410; line-height: 1; font-weight: 500; }
+        .mini-stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9b8f87; margin-top: 4px; }
+
+        /* ── SHARED MODAL BASE ───────────────────── */
+        .cm-overlay {
+            position: fixed; inset: 0; background: rgba(10,8,6,0.62);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9100; animation: fadeIn 0.22s ease forwards;
+        }
+        .cm-overlay.hidden { display: none; }
+
+        @keyframes fadeIn  { from { opacity:0; } to { opacity:1; } }
+        @keyframes slideUp {
+            from { opacity:0; transform: translateY(22px) scale(0.97); }
+            to   { opacity:1; transform: translateY(0) scale(1); }
+        }
+        @keyframes shimmer { 0%,100% { background-position:0%; } 50% { background-position:100%; } }
+        @keyframes blink   { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.35; transform:scale(0.7); } }
+
+        .cm-box {
+            background: #faf8f5; border-radius: 20px;
+            width: calc(100% - 32px); max-width: 400px; overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06);
+            animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+        }
+        .cm-stripe { height: 3px; background-size: 200% 100%; animation: shimmer 2s ease infinite; }
+        .cm-stripe--green { background: linear-gradient(90deg, #1a7a42, #4ade80, #1a7a42); }
+        .cm-stripe--blue  { background: linear-gradient(90deg, #1d4ed8, #60a5fa, #1d4ed8); }
+
+        .cm-body { padding: 28px 28px 24px; }
+        .cm-icon-wrap { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; border: 1.5px solid; margin-bottom: 14px; }
+        .cm-icon-wrap svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .cm-icon-wrap--green { background: #e6f9ef; border-color: rgba(26,122,66,0.2); color: #1a7a42; }
+        .cm-icon-wrap--blue  { background: #eff6ff; border-color: rgba(29,78,216,0.2); color: #1d4ed8; }
+
+        .cm-tag { display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 12px; border: 1px solid; }
+        .cm-tag--green { background: #e6f9ef; color: #1a7a42; border-color: rgba(26,122,66,0.2); }
+        .cm-tag--blue  { background: #eff6ff; color: #1d4ed8; border-color: rgba(29,78,216,0.2); }
+        .cm-dot { width: 6px; height: 6px; border-radius: 50%; animation: blink 1.4s ease-in-out infinite; }
+        .cm-dot--green { background: #1a7a42; }
+        .cm-dot--blue  { background: #1d4ed8; }
+
+        .cm-title { font-family: 'Sans Serif', Georgia, serif; font-style: italic; font-size: 23px; color: #1a1410; line-height: 1.2; margin-bottom: 8px; }
+        .cm-desc  { font-size: 13px; color: #7a6f68; line-height: 1.7; margin-bottom: 18px; }
+        .cm-desc strong { color: #1a1410; font-weight: 600; }
+
+        .cm-info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 12px; background: #fff; border: 1px solid #ede8e2;
+            border-radius: 8px; margin-bottom: 7px; font-size: 12.5px;
+        }
+        .cm-info-row .lbl { color: #9b8f87; font-weight: 500; }
+        .cm-info-row .val { color: #1a1410; font-weight: 600; font-family: 'EB Garamond', Georgia, serif; font-size: 14px; }
+
+        .cm-divider { height: 1px; background: #ede8e2; margin: 18px -28px 18px; }
+        .cm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+        .cm-btn { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500; padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer; letter-spacing: 0.01em; transition: all 0.18s ease; }
+        .cm-btn:active { transform: scale(0.97) !important; }
+        .cm-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+        .cm-btn-cancel { background: #ede8e2; color: #4a4340; }
+        .cm-btn-cancel:hover { background: #e0d9d1; color: #1a1410; }
+        .cm-btn-green { background: #1a7a42; color: #fff; box-shadow: 0 4px 14px rgba(26,122,66,0.28); }
+        .cm-btn-green:hover { background: #155f34; transform: translateY(-1px); }
+        .cm-btn-blue  { background: #1d4ed8; color: #fff; box-shadow: 0 4px 14px rgba(29,78,216,0.28); }
+        .cm-btn-blue:hover  { background: #1e40af; transform: translateY(-1px); }
+
+        /* ── ANALYTICS MODAL ─────────────────────── */
+        .am-overlay {
+            position: fixed; inset: 0; background: rgba(10,8,6,0.62);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9000; animation: fadeIn 0.22s ease forwards;
+        }
+        .am-overlay.hidden { display: none; }
+        .am-box { background: #faf8f5; border-radius: 20px; width: calc(100% - 32px); max-width: 860px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06); animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+        .am-header { background: #1a1410; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .am-header h3 { font-family: 'Sans Serif', Georgia, serif; font-style: italic; font-size: 22px; color: #fff; }
+        .am-close { width: 32px; height: 32px; background: rgba(255,255,255,0.1); border: none; border-radius: 8px; color: #fff; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+        .am-close:hover { background: rgba(255,255,255,0.2); }
+        .am-body { padding: 24px; overflow-y: auto; }
+        .am-chart-card { background: #fff; border: 1px solid #ede8e2; border-radius: 12px; padding: 20px; }
+        .am-chart-card h4 { font-family: 'Sans Serif', Georgia, serif; font-style: italic; font-size: 16px; color: #1a1410; margin-bottom: 14px; }
+
+        /* ── TOAST ───────────────────────────────── */
+        #toastContainer { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500; padding: 12px 18px; border-radius: 10px; opacity: 0; transform: translateY(10px); transition: all 0.26s ease; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.14); min-width: 240px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #1a3a2a; color: #6ee7a8; border: 1px solid rgba(110,231,168,0.2); }
+        .toast.error   { background: #3a1a1a; color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+
+        /* ── ANIMATIONS ──────────────────────────── */
+        @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+        .floating { animation: float 3s ease-in-out infinite; }
+        @keyframes pulse-icon { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+        .pulse { animation: pulse-icon 2s ease-in-out infinite; }
+        @keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+        .service-row { animation: fadeInUp 0.3s ease-out; }
+
+        /* ── RESPONSIVE ──────────────────────────── */
+        @media (max-width: 1024px) {
+            .tab-content { margin-left: 0; padding: 1rem; }
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; z-index: 50; }
+            .sidebar.active { transform: translateX(0); }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toastContainer"></div>
+
+    <!-- ── SIDEBAR ────────────────────────────────── -->
+    <aside class="sidebar w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+        <div class="p-6 border-b border-slate-700 flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center text-white">
+                <span class="nav-text">Malasakit Admin</span>
+            </h1>
+            <button class="close-menu text-white lg:hidden"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="mt-6 px-4 space-y-2">
+            <a href="/admin/dashboard" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>Dashboard</span></a>
+            <a href="/admin/user-management" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>User Management</span></a>
+            <a href="/patient/admin" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>Patient Concerns</span></a>
+            <a href="/admin/main-form" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>Statement Of Account</span></a>
+            <a href="/admin/reports" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>Report Templates</span></a>
+            <a href="/admin/statistics" class="nav-item flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg"><span>Monthly Statistics</span></a>
+            <a href="/admin/feedback" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"><span>Feedback</span></a>
+        </nav>
+    </aside>
+
+    <!-- ── EXCEL CONFIRM MODAL ─────────────────────── -->
+    <div id="exportModal" class="cm-overlay hidden">
+        <div class="cm-box">
+            <div class="cm-stripe cm-stripe--green"></div>
+            <div class="cm-body">
+                <div class="cm-icon-wrap cm-icon-wrap--green">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                </div>
+                <div class="cm-tag cm-tag--green"><span class="cm-dot cm-dot--green"></span>Excel Export</div>
+                <h3 class="cm-title">Export to Excel?</h3>
+                <p class="cm-desc">This will generate a full <strong>Excel (.xlsx) spreadsheet</strong> of the monthly statistical report, including all services, demographics, ward breakdowns, and fund utilization.</p>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-table mr-2 text-green-500"></i>Format</span>
+                    <span class="val">Excel Spreadsheet (.xlsx)</span>
+                </div>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-list mr-2 text-blue-400"></i>Services</span>
+                    <span class="val num"><%= services.length %> rows</span>
+                </div>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-calendar-alt mr-2 text-purple-400"></i>Generated</span>
+                    <span class="val"><%= new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+                </div>
+                <div class="cm-divider"></div>
+                <div class="cm-actions">
+                    <button onclick="closeExportModal()" class="cm-btn cm-btn-cancel">Cancel</button>
+                    <button onclick="proceedExport()" class="cm-btn cm-btn-green" id="exportConfirmBtn">
+                        <i class="fas fa-file-excel" style="margin-right:6px;"></i>Export Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PRINT CONFIRM MODAL ─────────────────────── -->
+    <div id="printModal" class="cm-overlay hidden">
+        <div class="cm-box">
+            <div class="cm-stripe cm-stripe--blue"></div>
+            <div class="cm-body">
+                <div class="cm-icon-wrap cm-icon-wrap--blue">
+                    <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </div>
+                <div class="cm-tag cm-tag--blue"><span class="cm-dot cm-dot--blue"></span>Print Report</div>
+                <h3 class="cm-title">Print this report?</h3>
+                <p class="cm-desc">This will open a <strong>print-ready view</strong> of the full monthly statistical report in a new tab. Make sure your printer is connected.</p>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-print mr-2 text-blue-500"></i>Output</span>
+                    <span class="val">Print / Save as PDF</span>
+                </div>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-columns mr-2 text-cyan-500"></i>Layout</span>
+                    <span class="val">Landscape recommended</span>
+                </div>
+                <div class="cm-info-row">
+                    <span class="lbl"><i class="fas fa-external-link-alt mr-2 text-purple-400"></i>Opens in</span>
+                    <span class="val">New tab</span>
+                </div>
+                <div class="cm-divider"></div>
+                <div class="cm-actions">
+                    <button onclick="closePrintModal()" class="cm-btn cm-btn-cancel">Cancel</button>
+                    <button onclick="proceedPrint()" class="cm-btn cm-btn-blue" id="printConfirmBtn">
+                        <i class="fas fa-print" style="margin-right:6px;"></i>Print Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ANALYTICS MODAL ────────────────────────── -->
+    <div id="analyticsModal" class="am-overlay hidden">
+        <div class="am-box">
+            <div class="am-header">
+                <h3>Advanced Analytics</h3>
+                <button class="am-close" onclick="closeAnalytics()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="am-body">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                    <div class="am-chart-card"><h4>Transaction Distribution by Ward</h4><canvas id="wardChart"></canvas></div>
+                    <div class="am-chart-card"><h4>Today vs Monthly Average</h4><canvas id="comparisonChart"></canvas></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#3b82f6;"><%= statistics ? statistics.totalTransactions : '0' %></div><div class="mini-stat-label">Total Transactions</div></div>
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#22c55e;">₱<%= statistics ? statistics.totalAmount : '0.00' %></div><div class="mini-stat-label">Total Revenue</div></div>
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#a855f7;">₱<%= statistics ? statistics.averageBill : '0.00' %></div><div class="mini-stat-label">Average Transaction</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MAIN CONTENT ───────────────────────────── -->
+    <div class="tab-content ml-0 lg:ml-64 p-4 lg:p-8">
+
+        <% if (statistics) { %>
+
+        <!-- Page Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:32px;color:#1a1410;line-height:1.15;margin-bottom:4px;">Monthly Statistical Report </h1>
+                <p style="font-size:13.5px;color:#9b8f87;font-weight:500;">Comprehensive overview of billing transactions and financial metrics</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#e6f9ef;color:#1a7a42;border-radius:20px;font-size:12px;font-weight:600;border:1px solid rgba(26,122,66,0.2);">
+                    <span style="width:6px;height:6px;background:#1a7a42;border-radius:50%;display:inline-block;animation:pulse-icon 2s infinite;"></span>Live Data
+                </span>
+                <button onclick="refreshStatistics()" class="btn-action btn-ghost"><i class="fas fa-redo-alt"></i> Refresh</button>
+            </div>
+        </div>
+
+        <!-- Primary Stat Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-5">
+            <div class="stat-card gradient-1">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-blue-100 text-blue-600 floating"><i class="fas fa-file-invoice-dollar"></i></div>
+                        <div class="stat-value counter" id="totalTransactions"><%= statistics.totalTransactions %></div>
+                        <div class="stat-label">Total Transactions</div>
+                        <div class="stat-trend positive"><i class="fas fa-arrow-up"></i> All Time <span class="stat-badge bg-blue-100 text-blue-800">100%</span></div>
+                    </div>
+                    <div><div class="stat-aside-value text-blue-500">₱</div><div class="stat-aside-label">Value</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:100%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-2">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-green-100 text-green-600"><i class="fas fa-money-bill-wave pulse"></i></div>
+                        <div class="stat-value">₱<span class="counter" id="totalAmount"><%= statistics.totalAmount %></span></div>
+                        <div class="stat-label">Total Revenue</div>
+                        <div class="stat-trend positive"><i class="fas fa-chart-line"></i> Cumulative <span class="stat-badge bg-green-100 text-green-800">₱<%= statistics.totalAmount %></span></div>
+                    </div>
+                    <div><div class="stat-aside-value text-green-500" style="font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;">All</div><div class="stat-aside-label">Records</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:100%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-3">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-purple-100 text-purple-600"><i class="fas fa-calculator"></i></div>
+                        <div class="stat-value">₱<span class="counter" id="averageBill"><%= statistics.averageBill %></span></div>
+                        <div class="stat-label">Average Bill</div>
+                        <div class="stat-trend neutral"><i class="fas fa-balance-scale"></i> Per Transaction <span class="stat-badge bg-purple-100 text-purple-800">Mean</span></div>
+                    </div>
+                    <div><div class="stat-aside-value text-purple-500" style="font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;">Per Tx</div><div class="stat-aside-label">Average</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:<%= statistics.averageBill > 0 ? '100' : '0' %>%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-4">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-orange-100 text-orange-600"><i class="fas fa-calendar-day"></i></div>
+                        <div class="stat-value counter" id="todayTransactions"><%= statistics.todayTransactions %></div>
+                        <div class="stat-label">Today's Transactions</div>
+                        <div class="stat-trend <%= statistics.todayTransactions > 0 ? 'positive' : 'neutral' %>">
+                            <i class="fas fa-<%= statistics.todayTransactions > 0 ? 'arrow-up' : 'minus' %>"></i> Today
+                            <span class="stat-badge bg-orange-100 text-orange-800">₱<%= statistics.todayTotal %></span>
+                        </div>
+                    </div>
+                    <div><div class="stat-aside-value text-orange-500"><%= new Date().getDate() %></div><div class="stat-aside-label">Today</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:<%= statistics.todayTransactions > 0 ? '100' : '0' %>%"></div></div>
+            </div>
+        </div>
+
+        <!-- Secondary Stat Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div class="stat-card gradient-5">
+                <div class="stat-icon bg-red-100 text-red-600"><i class="fas fa-exchange-alt"></i></div>
+                <div class="flex items-end gap-3 mb-1">
+                    <div><div class="range-value">₱<span id="minBill"><%= statistics.minBill %></span></div><div class="range-label">Min</div></div>
+                    <div style="color:#ded8d2;font-size:14px;padding-bottom:14px;">→</div>
+                    <div><div class="range-value">₱<span id="maxBill"><%= statistics.maxBill %></span></div><div class="range-label">Max</div></div>
+                </div>
+                <div class="stat-label">Bill Range</div>
+                <div class="stat-trend neutral"><i class="fas fa-ruler-combined"></i> Spread</div>
+                <div class="progress-container"><div class="progress-bar" style="width:100%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-6">
+                <%
+                const totalWards = statistics.wardDistribution.Inpatient + statistics.wardDistribution.Outpatient + statistics.wardDistribution.ER;
+                const inpatientPercent  = totalWards > 0 ? Math.round((statistics.wardDistribution.Inpatient  / totalWards) * 100) : 0;
+                const outpatientPercent = totalWards > 0 ? Math.round((statistics.wardDistribution.Outpatient / totalWards) * 100) : 0;
+                const erPercent         = totalWards > 0 ? Math.round((statistics.wardDistribution.ER         / totalWards) * 100) : 0;
+                %>
+                <div class="stat-icon bg-cyan-100 text-cyan-600"><i class="fas fa-hospital"></i></div>
+                <div class="flex items-end gap-4 mb-1">
+                    <div><div class="ward-value text-blue-600"><%= statistics.wardDistribution.Inpatient %></div><div class="ward-label">IP · <%= inpatientPercent %>%</div></div>
+                    <div><div class="ward-value text-green-600"><%= statistics.wardDistribution.Outpatient %></div><div class="ward-label">OP · <%= outpatientPercent %>%</div></div>
+                    <div><div class="ward-value text-red-600"><%= statistics.wardDistribution.ER %></div><div class="ward-label">ER · <%= erPercent %>%</div></div>
+                </div>
+                <div class="stat-label">Ward Distribution</div>
+                <div class="stat-trend positive"><i class="fas fa-procedures"></i> Active Wards</div>
+                <div class="progress-container"><div class="progress-bar" style="width:100%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-7">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-pink-100 text-pink-600"><i class="fas fa-coins"></i></div>
+                        <div class="stat-value">₱<span class="counter" id="todayTotal"><%= statistics.todayTotal %></span></div>
+                        <div class="stat-label">Today's Revenue</div>
+                        <div class="stat-trend <%= parseFloat(statistics.todayTotal) > 0 ? 'positive' : 'neutral' %>">
+                            <i class="fas fa-<%= parseFloat(statistics.todayTotal) > 0 ? 'arrow-up' : 'minus' %>"></i> Daily
+                            <span class="stat-badge bg-pink-100 text-pink-800"><%= statistics.todayTransactions %> tx</span>
+                        </div>
+                    </div>
+                    <div><div class="stat-aside-value text-pink-500" style="font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;">Today</div><div class="stat-aside-label">Revenue</div></div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:<%= parseFloat(statistics.todayTotal) > 0 ? '100' : '0' %>%"></div></div>
+            </div>
+
+            <div class="stat-card gradient-8">
+                <%
+                let performancePercent = 0;
+                if (statistics.totalTransactions > 0) {
+                    performancePercent = Math.round((statistics.todayTransactions / (statistics.totalTransactions / 30)) * 100);
+                    if (performancePercent > 100) performancePercent = 100;
+                    if (performancePercent < 0)   performancePercent = 0;
+                }
+                %>
+                <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                        <div class="stat-icon bg-lime-100 text-lime-600"><i class="fas fa-tachometer-alt"></i></div>
+                        <div class="stat-value"><%= statistics.totalTransactions > 0 ? Math.round(statistics.totalTransactions / 30) : 0 %></div>
+                        <div class="stat-label">Avg Daily Transactions</div>
+                        <div class="stat-trend positive"><i class="fas fa-chart-bar"></i> 30-day avg <span class="stat-badge bg-lime-100 text-lime-800">30d</span></div>
+                    </div>
+                    <div>
+                        <div class="stat-aside-value text-lime-600"><%= statistics.totalTransactions > 0 ? Math.round((statistics.todayTransactions / (statistics.totalTransactions / 30)) * 100) : 0 %>%</div>
+                        <div class="stat-aside-label">vs Avg</div>
+                    </div>
+                </div>
+                <div class="progress-container"><div class="progress-bar" style="width:<%= performancePercent %>%"></div></div>
+            </div>
+        </div>
+
+        <!-- Insight Banner -->
+        <div class="insight-banner mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h3 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:20px;color:#1a1410;margin-bottom:6px;">Transaction Insights</h3>
+                    <p style="font-size:13.5px;color:#6b6259;line-height:1.6;">
+                        Based on <strong style="color:#1a1410;" class="num"><%= statistics.totalTransactions %></strong> transactions totaling
+                        <strong style="color:#1a7a42;" class="num">₱<%= statistics.totalAmount %></strong> with an average bill of
+                        <strong style="color:#6d28d9;" class="num">₱<%= statistics.averageBill %></strong>.
+                    </p>
+                    <p style="font-size:12px;color:#9b8f87;margin-top:5px;">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Today: <strong style="color:#1a1410;" class="num"><%= statistics.todayTransactions %></strong> transactions ·
+                        <strong style="color:#1a1410;" class="num">₱<%= statistics.todayTotal %></strong> revenue
+                    </p>
+                </div>
+                <div class="flex gap-2 flex-shrink-0">
+                    <button onclick="openExportModal()" class="btn-action btn-blue"><i class="fas fa-file-export"></i> Export</button>
+                    <button onclick="showAnalytics()" class="btn-action btn-ghost"><i class="fas fa-chart-pie"></i> Analytics</button>
+                </div>
+            </div>
+        </div>
+
+        <% } %>
+
+        <!-- Monthly Table Card -->
+        <div class="table-card">
+            <div class="table-card-header">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h2 style="font-family:'Sans Serif',Georgia,serif;font-style:italic;font-size:24px;color:#fff;margin-bottom:4px;">Monthly Statistical Report</h2>
+                        <p style="font-size:13px;color:#9b9189;">Detailed breakdown of services, demographics, and fund utilization</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openExportModal()" class="btn-action btn-green" id="excelBtn">
+                            <i class="fas fa-file-excel"></i> Excel
+                        </button>
+                        <button onclick="openPrintModal()" class="btn-action btn-blue" id="printBtn">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#3b82f6;"><%= services.length %></div><div class="mini-stat-label">Services</div></div>
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#22c55e;"><%= fundTypes.length %></div><div class="mini-stat-label">Funding Sources</div></div>
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#a855f7;">4</div><div class="mini-stat-label">Age Groups</div></div>
+                    <div class="mini-stat"><div class="mini-stat-value" style="color:#c0392b;">₱<%= grandTotal ? grandTotal.toFixed(2) : '0.00' %></div><div class="mini-stat-label">Grand Total</div></div>
+                </div>
+
+                <div class="sticky-table-container">
+                    <table class="sticky-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Service</th>
+                                <th colspan="5">Male</th>
+                                <th colspan="5">Female</th>
+                                <th rowspan="2">Total</th>
+                                <th colspan="3">Ward Breakdown</th>
+                                <th colspan="2">Special Cases</th>
+                                <th colspan="<%= fundTypes.length %>">Amount of Fund Utilized</th>
+                                <th rowspan="2">Total Amount</th>
+                            </tr>
+                            <tr>
+                                <th>0–18</th><th>19–35</th><th>36–60</th><th>61+</th><th>Sub</th>
+                                <th>0–18</th><th>19–35</th><th>36–60</th><th>61+</th><th>Sub</th>
+                                <th>Inpatient</th><th>Outpatient</th><th>ER</th>
+                                <th>Pregnant</th><th>PWD</th>
+                                <% fundTypes.forEach(fund => { %><th><%= fund %></th><% }) %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% services.forEach(service => {
+                                const serviceKey = service.toLowerCase().replace(/\s+/g, '_');
+                            %>
+                            <tr class="service-row">
+                                <td><%= service %></td>
+                                <td><%= data[serviceKey].male['0-18']   || '0' %></td>
+                                <td><%= data[serviceKey].male['19-35']  || '0' %></td>
+                                <td><%= data[serviceKey].male['36-60']  || '0' %></td>
+                                <td><%= data[serviceKey].male['61+']    || '0' %></td>
+                                <td class="highlight-cell"><%= data[serviceKey].male.subtotal || '0' %></td>
+                                <td><%= data[serviceKey].female['0-18']  || '0' %></td>
+                                <td><%= data[serviceKey].female['19-35'] || '0' %></td>
+                                <td><%= data[serviceKey].female['36-60'] || '0' %></td>
+                                <td><%= data[serviceKey].female['61+']   || '0' %></td>
+                                <td class="highlight-cell"><%= data[serviceKey].female.subtotal || '0' %></td>
+                                <td style="font-weight:600;color:#1a1410;"><%= (data[serviceKey].male.subtotal + data[serviceKey].female.subtotal) || '0' %></td>
+                                <td><%= data[serviceKey].ward.Inpatient  || '0' %></td>
+                                <td><%= data[serviceKey].ward.Outpatient || '0' %></td>
+                                <td><%= data[serviceKey].ward.ER         || '0' %></td>
+                                <td><%= data[serviceKey].pregnantCount || '0' %></td>
+                                <td><%= data[serviceKey].pwdCount      || '0' %></td>
+                                <% fundTypes.forEach(fund => { %>
+                                    <td><%= data[serviceKey].fundUtilization[fund] ? data[serviceKey].fundUtilization[fund].toFixed(2) : '0.00' %></td>
+                                <% }) %>
+                                <td style="font-weight:600;color:#1a1410;"><%= data[serviceKey].totalAmountUtilized ? data[serviceKey].totalAmountUtilized.toFixed(2) : '0.00' %></td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                        <tfoot>
+                            <tr class="grand-total">
+                                <th colspan="<%= 5 + 5 + 1 + 3 + 2 + fundTypes.length %>" style="text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:0.05em;">Grand Total</th>
+                                <th style="font-family:'EB Garamond',Georgia,serif;font-size:18px;color:#c0392b;font-weight:600;">
+                                    <%= grandTotal ? grandTotal.toFixed(2) : '0.00' %>
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="mt-5 p-4" style="background:#faf8f5;border-radius:10px;border:1px solid #ede8e2;">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-3">
+                        <div>
+                            <p style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#9b8f87;margin-bottom:6px;">Report Information</p>
+                            <div style="font-size:12.5px;color:#6b6259;line-height:1.8;">
+                                <span><i class="fas fa-calendar-alt text-blue-400 mr-2"></i>Generated: <%= new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) %></span><br>
+                                <span><i class="fas fa-clock text-green-400 mr-2"></i>Time: <%= new Date().toLocaleTimeString() %></span><br>
+                                <span><i class="fas fa-database text-purple-400 mr-2"></i>Records: <span class="num"><%= statistics ? statistics.totalTransactions : '0' %></span> transactions</span>
+                            </div>
+                        </div>
+                        <p style="font-size:12px;color:#9b8f87;"><i class="fas fa-info-circle text-orange-400 mr-1"></i>Includes all billing records from the system</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── COUNTER ANIMATION ────────────────────────
+        function animateCounters() {
+            document.querySelectorAll('.counter').forEach(counter => {
+                const target = parseInt(counter.textContent.replace(/[^0-9]/g, ''));
+                if (!target) return;
+                const inc = target / 80; let cur = 0;
+                const tick = () => {
+                    cur += inc;
+                    if (cur >= target) { counter.textContent = target.toLocaleString(); return; }
+                    counter.textContent = Math.round(cur).toLocaleString();
+                    setTimeout(tick, 12);
+                };
+                tick();
+            });
+        }
+
+        // ── TOAST ────────────────────────────────────
+        function showNotification(msg, type) {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${msg}`;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3200);
+        }
+
+        // ── REFRESH ──────────────────────────────────
+        function refreshStatistics() {
+            const btn = event.target.closest('button');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing…';
+            btn.disabled = true;
+            setTimeout(() => location.reload(), 1200);
+        }
+
+        // ── EXCEL MODAL ──────────────────────────────
+        function openExportModal()  { document.getElementById('exportModal').classList.remove('hidden'); }
+        function closeExportModal() { document.getElementById('exportModal').classList.add('hidden'); }
+
+        function proceedExport() {
+            const btn = document.getElementById('exportConfirmBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Generating…';
+            btn.disabled = true;
+            setTimeout(() => {
+                closeExportModal();
+                setTimeout(() => { btn.innerHTML = '<i class="fas fa-file-excel" style="margin-right:6px;"></i>Export Now'; btn.disabled = false; }, 400);
+                window.location.href = '/report/download/service';
+                showNotification('Excel export started — check your downloads.', 'success');
+            }, 800);
+        }
+
+        // ── PRINT MODAL ──────────────────────────────
+        function openPrintModal()  { document.getElementById('printModal').classList.remove('hidden'); }
+        function closePrintModal() { document.getElementById('printModal').classList.add('hidden'); }
+
+        function proceedPrint() {
+            const btn = document.getElementById('printConfirmBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Opening…';
+            btn.disabled = true;
+            setTimeout(() => {
+                closePrintModal();
+                setTimeout(() => { btn.innerHTML = '<i class="fas fa-print" style="margin-right:6px;"></i>Print Now'; btn.disabled = false; }, 400);
+                window.open('/report/print/service', '_blank');
+                showNotification('Print view opened in a new tab.', 'success');
+            }, 600);
+        }
+
+        // ── ANALYTICS MODAL ──────────────────────────
+        let analyticsModal = document.getElementById('analyticsModal');
+        let wardChart = null, comparisonChart = null;
+
+        function showAnalytics()  { analyticsModal.classList.remove('hidden'); renderCharts(); }
+        function closeAnalytics() {
+            analyticsModal.classList.add('hidden');
+            if (wardChart)       { wardChart.destroy();       wardChart = null; }
+            if (comparisonChart) { comparisonChart.destroy(); comparisonChart = null; }
+        }
+
+        function renderCharts() {
+            <% if (statistics) { %>
+            wardChart = new Chart(document.getElementById('wardChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Inpatient', 'Outpatient', 'Emergency Room'],
+                    datasets: [{ data: [<%= statistics.wardDistribution.Inpatient %>, <%= statistics.wardDistribution.Outpatient %>, <%= statistics.wardDistribution.ER %>], backgroundColor: ['rgba(59,130,246,0.8)','rgba(34,197,94,0.8)','rgba(239,68,68,0.8)'], borderColor: ['rgb(59,130,246)','rgb(34,197,94)','rgb(239,68,68)'], borderWidth: 2 }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 12, family: 'DM Sans' } } }, tooltip: { callbacks: { label: ctx => { const t = ctx.dataset.data.reduce((a,b)=>a+b,0); return `${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/t*100)}%)`; } } } } }
+            });
+            comparisonChart = new Chart(document.getElementById('comparisonChart').getContext('2d'), {
+                type: 'bar',
+                data: { labels: ['Today', 'Monthly Avg'], datasets: [{ label: 'Transactions', data: [<%= statistics.todayTransactions %>, <%= Math.round(statistics.totalTransactions / 30) %>], backgroundColor: ['rgba(249,115,22,0.8)','rgba(59,130,246,0.8)'], borderColor: ['rgb(249,115,22)','rgb(59,130,246)'], borderWidth: 1, borderRadius: 6 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'DM Sans' } } }, x: { ticks: { font: { family: 'DM Sans' } } } } }
+            });
+            <% } %>
+        }
+
+        // ── CLOSE ON OVERLAY CLICK ───────────────────
+        document.addEventListener('click', e => {
+            if (e.target.id === 'analyticsModal') closeAnalytics();
+            if (e.target.id === 'exportModal')    closeExportModal();
+            if (e.target.id === 'printModal')     closePrintModal();
+        });
+
+        // ── KEYBOARD ─────────────────────────────────
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeAnalytics(); closeExportModal(); closePrintModal(); }
+            if (e.ctrlKey && e.key === 'r') { e.preventDefault(); refreshStatistics(); }
+        });
+
+        // ── INIT ─────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(animateCounters, 400);
+            setInterval(() => location.reload(), 300000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Concerns</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/admin/patient.css">
+    <style>
+
+        /* ── Main layout ── */
+        main { padding: 2rem 2.5rem; }
+
+        /* ── Page header ── */
+        .page-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.03em;
+            line-height: 1;
+        }
+        .page-subtitle {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
+        /* ── Stat chips ── */
+        .stat-chips { display: flex; gap: 0.75rem; }
+        .stat-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .chip-total  { background: #e0e7ff; color: #4338ca; }
+        .chip-wait   { background: #fef3c7; color: #b45309; }
+        .chip-ok     { background: #dcfce7; color: #15803d; }
+        .chip-deny   { background: #fee2e2; color: #b91c1c; }
+        .chip-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+        }
+        .chip-total .chip-dot  { background: #4338ca; }
+        .chip-wait .chip-dot   { background: #b45309; }
+        .chip-ok .chip-dot     { background: #15803d; }
+        .chip-deny .chip-dot   { background: #b91c1c; }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 0.875rem 1.25rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .toolbar-left { display: flex; align-items: center; gap: 0.75rem; }
+        .search-wrap {
+            position: relative;
+        }
+        .search-wrap i {
+            position: absolute; left: 12px; top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8; font-size: 0.8rem;
+            pointer-events: none;
+        }
+        .search-wrap input {
+            padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 0.85rem;
+            color: #0f172a;
+            background: #f8fafc;
+            outline: none;
+            width: 220px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-wrap input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+            background: white;
+        }
+        .filter-select {
+            padding: 0.5rem 0.875rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 0.85rem;
+            color: #334155;
+            background: #f8fafc;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .filter-select:focus { border-color: #6366f1; }
+        .btn-export {
+            display: flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem;
+            background: #0f172a;
+            color: white;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: none; cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .btn-export:hover { background: #1e293b; transform: translateY(-1px); }
+
+        /* ── Table card ── */
+        .table-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        }
+        .table-scroll {
+            max-height: 65vh;
+            overflow-y: auto;
+        }
+        .table-scroll::-webkit-scrollbar { width: 6px; }
+        .table-scroll::-webkit-scrollbar-track { background: #f8fafc; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 0.875rem 1rem;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+            position: sticky; top: 0; z-index: 5;
+        }
+        thead th:first-child { border-radius: 0; padding-left: 1.5rem; }
+        thead th:last-child  { padding-right: 1.5rem; }
+
+        tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.15s;
+        }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #fafbff; }
+
+        td {
+            padding: 0.875rem 1rem;
+            vertical-align: middle;
+            font-size: 0.845rem;
+            color: #334155;
+        }
+        td:first-child { padding-left: 1.5rem; }
+        td:last-child  { padding-right: 1.5rem; }
+
+        /* Patient name */
+        .pt-name {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.875rem;
+        }
+        .pt-sub { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+
+        /* Contact */
+        .contact-line {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.8rem; color: #475569;
+            margin-bottom: 2px;
+        }
+        .contact-line i { width: 14px; text-align: center; }
+
+        /* Demographics */
+        .demo-pill {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 100px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: #f1f5f9;
+            color: #475569;
+            margin: 1px 2px 1px 0;
+        }
+
+        /* Income */
+        .income-val {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #059669;
+        }
+
+        /* Assistance tag */
+        .assist-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+
+        /* Concern */
+        .concern-text {
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.82rem;
+            color: #475569;
+            cursor: default;
+        }
+        .concern-text:hover {
+            white-space: normal;
+            overflow: visible;
+        }
+        .concern-date { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+
+        /* Document */
+        .doc-link {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.78rem;
+            color: #6366f1;
+            font-weight: 500;
+            cursor: pointer;
+            max-width: 130px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .doc-link:hover { color: #4338ca; text-decoration: underline; }
+        .doc-none { font-size: 0.78rem; color: #cbd5e1; }
+
+        /* Status badges */
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .badge-waiting  { background: #fef9c3; color: #a16207; }
+        .badge-waiting .badge-dot  { background: #ca8a04; }
+        .badge-approved { background: #dcfce7; color: #166534; }
+        .badge-approved .badge-dot { background: #16a34a; }
+        .badge-deny     { background: #fee2e2; color: #991b1b; }
+        .badge-deny .badge-dot     { background: #dc2626; }
+
+        /* Action buttons */
+        .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+
+        .act-btn {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: opacity 0.15s, transform 0.15s;
+        }
+        .act-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+        .act-approve { background: #dcfce7; color: #15803d; }
+        .act-deny    { background: #fee2e2; color: #b91c1c; }
+        .act-wait    { background: #fef3c7; color: #b45309; }
+        .act-view    { background: #eff6ff; color: #2563eb; }
+        .act-delete  { background: #f1f5f9; color: #64748b; }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #94a3b8;
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+        .empty-state h3 { font-size: 1rem; font-weight: 600; color: #475569; }
+        .empty-state p  { font-size: 0.85rem; margin-top: 4px; }
+
+        /* ── Modals ── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15,23,42,0.55);
+            backdrop-filter: blur(3px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 200;
+        }
+        .modal-overlay.hidden { display: none; }
+
+        .modal-box {
+            background: white;
+            border-radius: 18px;
+            padding: 2rem;
+            width: 400px;
+            max-width: 90vw;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2);
+            animation: modalIn 0.2s ease;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.95) translateY(10px); opacity: 0; }
+            to   { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .modal-box.wide { width: 700px; max-width: 92vw; }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+        }
+        .modal-body {
+            font-size: 0.875rem;
+            color: #475569;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+        .modal-body span { color: #0f172a; font-weight: 600; }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+        .modal-cancel {
+            padding: 0.5rem 1.1rem;
+            background: #f1f5f9;
+            color: #475569;
+            border: none; border-radius: 9px;
+            font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; transition: background 0.15s;
+        }
+        .modal-cancel:hover { background: #e2e8f0; }
+        .modal-confirm {
+            padding: 0.5rem 1.25rem;
+            background: #0f172a;
+            color: white;
+            border: none; border-radius: 9px;
+            font-size: 0.85rem; font-weight: 600;
+            cursor: pointer; transition: background 0.15s;
+        }
+        .modal-confirm:hover { background: #1e293b; }
+        .modal-confirm.danger { background: #dc2626; }
+        .modal-confirm.danger:hover { background: #b91c1c; }
+
+        .divider-line { width: 40px; height: 3px; background: linear-gradient(90deg, #ef4444, #f97316); border-radius: 2px; margin: 0.6rem 0 1.25rem; }
+
+        /* doc preview */
+        #documentPreview img,
+        #documentPreview embed {
+            border-radius: 8px;
+            max-width: 100%;
+            max-height: 420px;
+            display: block;
+            margin: 0 auto;
+        }
+        .doc-preview-empty {
+            text-align: center;
+            padding: 3rem;
+            background: #f8fafc;
+            border-radius: 10px;
+            color: #94a3b8;
+        }
+        .doc-actions {
+            display: flex; justify-content: flex-end; gap: 0.6rem;
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f1f5f9;
+        }
+
+    </style>
+</head>
+<body>
+<div class="min-h-screen flex">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+            <div class="p-6 border-b border-slate-700">
+                <h1 class="text-2xl font-bold flex items-center text-white">
+                    <span class="nav-text">Malasakit Admin</span>
+                </h1>
+            </div>
+            <nav class="mt-6 px-4 space-y-2">
+                <a href="/admin/dashboard" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Dashboard </a>
+                <a href="/admin/user-management" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"> User Management </a>
+                <a href="/patient/admin" class="nav-item flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg">Patient Concerns </a>
+                <a href="/admin/main-form" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Statement Of Account </a>
+                <a href="/admin/reports" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Report Templates</a>
+                <a href="/admin/statistics" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Monthly Statistics</a>
+                <a href="/admin/feedback" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Feedback </a>
+            </nav>
+        </aside>
+
+    <!-- ── MAIN CONTENT ── -->
+    <main class="flex-1 ml-64" style="padding: 2.25rem 2.5rem;">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div>
+                <div class="page-title">Patient Concerns</div>
+                <div class="divider-line"></div>
+                <div class="page-subtitle">Review and manage incoming patient assistance requests</div>
+            </div>
+            <div class="stat-chips">
+                <div class="stat-chip chip-total"><span class="chip-dot"></span><%- patients.length %> Total</div>
+                <div class="stat-chip chip-wait"><span class="chip-dot"></span>Waiting</div>
+                <div class="stat-chip chip-ok"><span class="chip-dot"></span>Approved</div>
+                <div class="stat-chip chip-deny"><span class="chip-dot"></span>Denied</div>
+            </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search by name…">
+                </div>
+                <select id="statusFilter" class="filter-select">
+                    <option value="all">All Status</option>
+                    <option value="waiting">Waiting</option>
+                    <option value="approved">Approved</option>
+                    <option value="deny">Deny</option>
+                </select>
+            </div>
+            <button class="btn-export">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+        </div>
+
+        <!-- Table -->
+        <div class="table-card">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Contact</th>
+                            <th>Demographics</th>
+                            <th>Income</th>
+                            <th>Assistance</th>
+                            <th>Concern</th>
+                            <th>Document</th>
+                            <th style="text-align:center;">Status</th>
+                            <th style="text-align:right; padding-right:1.5rem;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% patients.forEach(patient => { %>
+                        <tr class="table-row" data-status="<%= patient.status %>">
+                            <td>
+                                <div class="pt-name"><%- patient.fullname %></div>
+                                <div class="pt-sub"><i class="fas fa-calendar-alt" style="margin-right:4px;"></i><%- patient.birthdate.toISOString().split('T')[0] %></div>
+                            </td>
+                            <td>
+                                <div class="contact-line"><i class="fas fa-phone" style="color:#6366f1;"></i><%- patient.contact_number %></div>
+                                <div class="contact-line"><i class="fas fa-envelope" style="color:#22c55e;"></i><%- patient.email %></div>
+                            </td>
+                            <td>
+                                <span class="demo-pill"><%- patient.occupation %></span>
+                                <span class="demo-pill"><%- patient.nationality %></span>
+                                <span class="demo-pill"><%- patient.civil_status %></span>
+                            </td>
+                            <td>
+                                <div class="income-val">₱<%- Number(patient.income).toLocaleString() %></div>
+                            </td>
+                            <td>
+                                <span class="assist-tag"><%- patient.med_assistance %></span>
+                            </td>
+                            <td>
+                                <div class="concern-text" title="<%- patient.concern %>"><%- patient.concern %></div>
+                                <div class="concern-date"><%- patient.created_at.toISOString().split('T')[0] %></div>
+                            </td>
+                            <td>
+                                <% if (patient.document_path) { %>
+                                    <div class="doc-link" onclick="viewDocument('<%- patient.document_path %>', '<%- patient.fullname %>')">
+                                        <i class="fas fa-paperclip"></i>
+                                        <%- patient.document_path.split('/').pop() %>
+                                    </div>
+                                <% } else { %>
+                                    <span class="doc-none"><i class="fas fa-minus"></i> None</span>
+                                <% } %>
+                            </td>
+                            <td style="text-align:center;">
+                                <span class="badge badge-<%= patient.status %>">
+                                    <span class="badge-dot"></span>
+                                    <%= patient.status %>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    <% if (patient.status === 'waiting') { %>
+                                        <button onclick="openStatusModal('<%- patient.id %>', 'approved')" class="act-btn act-approve">
+                                            <i class="fas fa-check"></i> Approve
+                                        </button>
+                                        <button onclick="openStatusModal('<%- patient.id %>', 'deny')" class="act-btn act-deny">
+                                            <i class="fas fa-times"></i> Deny
+                                        </button>
+                                    <% } else { %>
+                                        <button onclick="openStatusModal('<%- patient.id %>', 'waiting')" class="act-btn act-wait">
+                                            <i class="fas fa-clock"></i> Reset
+                                        </button>
+                                    <% } %>
+                                    <% if (patient.document_path) { %>
+                                        <button onclick="viewDocument('<%- patient.document_path %>', '<%- patient.fullname %>')" class="act-btn act-view">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    <% } %>
+                                    <button onclick="openDeleteModal('<%- patient.id %>', '<%- patient.fullname %>')" class="act-btn act-delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+
+                <% if (patients.length === 0) { %>
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <h3>No patient concerns yet</h3>
+                    <p>Requests submitted by patients will appear here.</p>
+                </div>
+                <% } %>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ── STATUS MODAL ── -->
+<div id="statusModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">Update Request Status</div>
+        <div class="divider-line"></div>
+        <div class="modal-body">
+            Change this request status to <span id="statusValue"></span>?
+        </div>
+        <form id="statusForm" method="POST" action="/admin/update-status">
+            <input type="hidden" name="id" id="statusPatientId">
+            <input type="hidden" name="status" id="statusToUpdate">
+            <div class="modal-actions">
+                <button type="button" onclick="closeStatusModal()" class="modal-cancel">Cancel</button>
+                <button type="submit" class="modal-confirm">Confirm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── DELETE MODAL ── -->
+<div id="deleteModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="modal-title">Delete Request</div>
+        <div class="divider-line"></div>
+        <div class="modal-body">
+            You're about to permanently delete the request for <span id="deletePatientName"></span>. This cannot be undone.
+        </div>
+        <form id="deleteForm" method="POST" action="/admin/delete/">
+            <input type="hidden" name="id" id="deletePatientId">
+            <div class="modal-actions">
+                <button type="button" onclick="closeDeleteModal()" class="modal-cancel">Cancel</button>
+                <button type="submit" class="modal-confirm danger">Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── DOCUMENT MODAL ── -->
+<div id="documentModal" class="modal-overlay hidden">
+    <div class="modal-box wide">
+        <div class="modal-title" id="documentTitle">Document Preview</div>
+        <div class="divider-line"></div>
+        <div id="documentPreview"></div>
+        <div class="doc-actions">
+            <a id="downloadLink" href="#" class="modal-confirm" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                <i class="fas fa-download"></i> Download
+            </a>
+            <button onclick="closeDocumentModal()" class="modal-cancel">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openStatusModal(id, status) {
+        document.getElementById('statusModal').classList.remove('hidden');
+        document.getElementById('statusPatientId').value = id;
+        document.getElementById('statusToUpdate').value = status;
+        document.getElementById('statusValue').textContent = status;
+    }
+    function closeStatusModal() { document.getElementById('statusModal').classList.add('hidden'); }
+
+    function openDeleteModal(id, name) {
+        document.getElementById('deleteModal').classList.remove('hidden');
+        document.getElementById('deletePatientId').value = id;
+        document.getElementById('deletePatientName').textContent = name;
+        document.getElementById('deleteForm').action = `/admin/delete/${id}`;
+    }
+    function closeDeleteModal() { document.getElementById('deleteModal').classList.add('hidden'); }
+
+    function viewDocument(path, name) {
+        document.getElementById('documentModal').classList.remove('hidden');
+        document.getElementById('documentTitle').textContent = `Document — ${name}`;
+        const ext = path.split('.').pop().toLowerCase();
+        const preview = document.getElementById('documentPreview');
+        const dl = document.getElementById('downloadLink');
+        dl.href = `/uploads/${path}`;
+        dl.download = path;
+        preview.innerHTML = '';
+        if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
+            const img = document.createElement('img');
+            img.src = `/uploads/${path}`;
+            img.alt = name;
+            img.style.borderRadius = '10px';
+            preview.appendChild(img);
+        } else if (ext === 'pdf') {
+            const embed = document.createElement('embed');
+            embed.src = `/uploads/${path}#toolbar=0`;
+            embed.type = 'application/pdf';
+            embed.width = '100%'; embed.height = '420px';
+            embed.style.borderRadius = '8px';
+            preview.appendChild(embed);
+        } else {
+            preview.innerHTML = `<div class="doc-preview-empty"><i class="fas fa-file-alt" style="font-size:3rem;opacity:.4;margin-bottom:1rem;display:block;"></i><p style="font-size:.875rem;color:#64748b;">Preview unavailable for <strong>.${ext}</strong> files.</p></div>`;
+        }
+    }
+    function closeDocumentModal() { document.getElementById('documentModal').classList.add('hidden'); }
+
+    document.addEventListener('click', e => {
+        if (e.target.classList.contains('modal-overlay')) {
+            closeStatusModal(); closeDeleteModal(); closeDocumentModal();
+        }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', filterTable);
+    document.getElementById('statusFilter').addEventListener('change', filterTable);
+
+    function filterTable() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        const s = document.getElementById('statusFilter').value;
+        document.querySelectorAll('.table-row').forEach(row => {
+            const name = row.querySelector('.pt-name').textContent.toLowerCase();
+            const status = row.getAttribute('data-status');
+            row.style.display = (name.includes(q) && (s === 'all' || status === s)) ? '' : 'none';
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<style>
+        /* ── BASE ─────────────────────────────────── */
+        * { box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: #f4f0eb; }
+
+        /* ── STAT CARDS ──────────────────────────── */
+        .stat-card {
+            background: #faf8f5; border-radius: 14px; padding: 18px 18px 14px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; gap: 6px;
+            position: relative; overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+        .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:14px 14px 0 0; }
+        .sc-blue::before   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+        .sc-green::before  { background: linear-gradient(90deg,#22c55e,#4ade80); }
+        .sc-purple::before { background: linear-gradient(90deg,#a855f7,#c084fc); }
+        .sc-red::before    { background: linear-gradient(90deg,#ef4444,#f87171); }
+
+        .sc-icon { width: 36px; height: 36px; border-radius: 10px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+        .sc-value { font-family:'EB Garamond',Georgia,serif; font-size:32px; font-weight:500; line-height:1.1; letter-spacing:-0.01em; color:#1a1410; }
+        .sc-label { font-size:11px; font-weight:700; color:#9b8f87; text-transform:uppercase; letter-spacing:0.06em; }
+        .sc-change { font-size:12px; margin-top:2px; }
+        .sc-up   { color:#1a7a42; }
+        .sc-down { color:#dc2626; }
+
+        /* ── CHART CARDS ─────────────────────────── */
+        .chart-card {
+            background: #faf8f5; border-radius: 14px; padding: 20px 22px;
+            border: 1px solid #ede8e2; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .chart-card-title {
+            font-family:'Instrument Serif',Georgia,serif; font-style:italic;
+            font-size:17px; color:#1a1410; line-height:1.2; margin-bottom:2px;
+        }
+        .chart-card-sub { font-size:11.5px; color:#9b8f87; }
+
+        /* Time filter pills */
+        .tf-wrap { display:flex; gap:4px; }
+        .tf-btn {
+            padding:4px 10px; border-radius:7px; font-family:'DM Sans',sans-serif;
+            font-size:11.5px; font-weight:600; cursor:pointer;
+            border: 1px solid #ede8e2; background:#f0ece7; color:#9b8f87;
+            transition: background 0.15s, color 0.15s;
+        }
+        .tf-btn:hover { background:#e5dfd8; color:#4a4340; }
+        .tf-btn.active { background:#1a1410; color:#fff; border-color:#1a1410; }
+
+        /* ── TABLE CARDS ─────────────────────────── */
+        .table-card { background:#fff; border-radius:14px; border:1px solid #ede8e2; box-shadow:0 2px 16px rgba(0,0,0,0.07); overflow:hidden; }
+        .table-card-header { background:#1a1410; padding:16px 20px; }
+
+        table { width:100%; border-collapse:collapse; }
+        thead th { background:#f8f6f3; color:#9b8f87; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; padding:10px 14px; border-bottom:1px solid #ede8e2; text-align:left; }
+        thead th:first-child { padding-left:18px; }
+        thead th:last-child  { padding-right:18px; }
+        tbody tr { border-bottom:1px solid #f4f0eb; transition:background 0.12s; }
+        tbody tr:last-child { border-bottom:none; }
+        tbody tr:hover td { background:#faf8f5; }
+        td { padding:10px 14px; font-size:13px; color:#4a4340; background:#fff; vertical-align:middle; }
+        td:first-child { padding-left:18px; }
+        td:last-child  { padding-right:18px; }
+
+        .td-name { font-weight:600; color:#1a1410; font-size:13.5px; }
+        .td-sub  { font-size:11.5px; color:#9b8f87; margin-top:1px; }
+        .td-amount { font-family:'EB Garamond',Georgia,serif; font-size:15px; font-weight:500; color:#1a7a42; }
+        .td-date { font-size:12.5px; color:#6b6259; }
+
+        /* Status badges */
+        .badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:100px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; border:1px solid; }
+        .badge-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+        .badge-waiting  { background:#fffbeb; color:#b45309; border-color:rgba(217,119,6,.2); }
+        .badge-waiting .badge-dot  { background:#d97706; }
+        .badge-approved { background:#e6f9ef; color:#1a7a42; border-color:rgba(26,122,66,.2); }
+        .badge-approved .badge-dot { background:#1a7a42; }
+        .badge-deny     { background:#fef2f2; color:#dc2626; border-color:rgba(220,38,38,.2); }
+        .badge-deny .badge-dot     { background:#dc2626; }
+
+        /* ── LOADING OVERLAY ─────────────────────── */
+        #loadingIndicator {
+            position:fixed; inset:0; background:rgba(10,8,6,0.55);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+            display:flex; align-items:center; justify-content:center;
+            z-index:9999;
+        }
+        #loadingIndicator.hidden { display:none; }
+        .spinner {
+            width:40px; height:40px; border-radius:50%;
+            border:3px solid #ede8e2; border-top-color:#1a1410;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        /* ── MODALS ──────────────────────────────── */
+        .modal {
+            display:none; position:fixed; inset:0;
+            background:rgba(10,8,6,0.62);
+            backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+            z-index:9000; align-items:center; justify-content:center;
+            padding:16px;
+        }
+        .modal.active { display:flex; animation: fadeIn 0.22s ease; }
+        @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(18px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+        @keyframes shimmer { 0%,100%{background-position:0%} 50%{background-position:100%} }
+        @keyframes blink   { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        .modal-box {
+            background:#faf8f5; border-radius:20px;
+            width:100%; max-width:900px; max-height:90vh;
+            overflow:hidden; display:flex; flex-direction:column;
+            box-shadow:0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06);
+            animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .modal-box.sm { max-width:520px; }
+
+        .modal-stripe { height:3px; flex-shrink:0; background-size:200% 100%; animation:shimmer 2s ease infinite; }
+        .ms-dark   { background:linear-gradient(90deg,#1a1410,#9b8f87,#1a1410); }
+        .ms-red    { background:linear-gradient(90deg,#dc2626,#f87171,#dc2626); }
+        .ms-blue   { background:linear-gradient(90deg,#1d4ed8,#60a5fa,#1d4ed8); }
+
+        .modal-head { padding:18px 24px 14px; flex-shrink:0; border-bottom:1px solid #ede8e2; display:flex; justify-content:space-between; align-items:flex-start; }
+        .modal-icon-wrap { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; border:1.5px solid; margin-bottom:10px; }
+        .modal-icon-wrap svg { width:18px; height:18px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+        .mi-dark { background:#f0ece7; border-color:#ede8e2; color:#4a4340; }
+        .mi-blue { background:#eff6ff; border-color:rgba(29,78,216,.2); color:#1d4ed8; }
+        .mi-red  { background:#fef2f2; border-color:rgba(220,38,38,.2); color:#dc2626; }
+
+        .modal-tag { display:inline-flex; align-items:center; gap:5px; border-radius:6px; padding:2px 8px; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:8px; border:1px solid; }
+        .mt-dark { background:#f0ece7; color:#4a4340; border-color:#ede8e2; }
+        .mt-blue { background:#eff6ff; color:#1d4ed8; border-color:rgba(29,78,216,.2); }
+        .mt-red  { background:#fef2f2; color:#dc2626; border-color:rgba(220,38,38,.2); }
+        .modal-dot { width:6px; height:6px; border-radius:50%; animation:blink 1.4s ease-in-out infinite; }
+        .md-dark { background:#9b8f87; } .md-blue { background:#1d4ed8; } .md-red { background:#dc2626; }
+
+        .modal-title { font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:20px; color:#1a1410; line-height:1.2; }
+        .modal-close-btn { width:32px; height:32px; border-radius:8px; border:1px solid #ede8e2; background:#f0ece7; color:#9b8f87; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; transition:background 0.15s; flex-shrink:0; }
+        .modal-close-btn:hover { background:#e5dfd8; color:#1a1410; }
+
+        .modal-body { flex:1; overflow-y:auto; padding:18px 24px; }
+        .modal-body::-webkit-scrollbar { width:5px; }
+        .modal-body::-webkit-scrollbar-thumb { background:#d5cfc7; border-radius:3px; }
+
+        .modal-foot { padding:14px 24px; border-top:1px solid #ede8e2; display:flex; justify-content:flex-end; gap:8px; flex-shrink:0; background:#faf8f5; }
+
+        /* History table inside modal */
+        .history-table thead th { background:#f8f6f3; position:sticky; top:0; z-index:5; }
+        .entity-tag { display:inline-flex; align-items:center; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; background:#eff6ff; color:#1d4ed8; border:1px solid rgba(29,78,216,.15); }
+
+        /* Details pre */
+        .details-pre { white-space:pre-wrap; word-wrap:break-word; font-family:'Menlo','Monaco',monospace; font-size:12px; line-height:1.7; color:#2e2a26; background:#f8f6f3; padding:16px; border-radius:10px; border:1px solid #ede8e2; }
+
+        /* Toolbar inputs */
+        .fi { padding:8px 12px; border:1px solid #e0dbd5; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:13px; color:#1a1410; background:#fff; outline:none; transition:border-color 0.15s, box-shadow 0.15s; }
+        .fi:focus { border-color:#c4a882; box-shadow:0 0 0 3px rgba(196,168,130,.18); }
+        select.fi { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239b8f87' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px; }
+
+        /* Buttons */
+        .btn { display:inline-flex; align-items:center; gap:7px; padding:9px 18px; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:13.5px; font-weight:600; border:none; cursor:pointer; transition:background 0.15s, transform 0.15s; }
+        .btn:hover { transform:translateY(-1px); }
+        .btn-ghost { background:#f0ece7; color:#4a4340; border:1px solid #ede8e2; }
+        .btn-ghost:hover { background:#e5dfd8; }
+        .btn-dark  { background:#1a1410; color:#fff; }
+        .btn-dark:hover  { background:#2e2a26; }
+        .btn-blue  { background:#1d4ed8; color:#fff; }
+        .btn-blue:hover  { background:#1e40af; }
+    </style>
+<body>
+<div class="min-h-screen flex">
+
+    <!-- ── SIDEBAR ─────────────────────────────── -->
+    <aside class="w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-2xl font-bold flex items-center text-white"> Malasakit Admin</h1>
+        </div>
+        <nav class="mt-6 px-4 space-y-2">
+            <a href="/admin/dashboard" class="flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg">Dashboard</a>
+            <a href="/admin/user-management" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">User Management</a>
+            <a href="/patient/admin" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Patient Concerns</a>
+            <a href="/admin/main-form" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Statement Of Account</a>
+            <a href="/admin/reports" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Report Templates</a>
+            <a href="/admin/statistics" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Monthly Statistics</a>
+            <a href="/admin/feedback" class="flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Feedback</a>
+        </nav>
+    </aside>
+
+    <!-- ── MAIN ────────────────────────────────── -->
+    <main class="flex-1 ml-64" style="padding: 2.25rem 2.5rem;">
+
+        <!-- Page Header -->
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+                <h1 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:30px;color:#1a1410;line-height:1.15;margin-bottom:3px;">Dashboard Overview</h1>
+                <p style="font-size:13px;color:#9b8f87;font-weight:500;">Monitor patients, assistance, and system activity</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="timeRange" class="fi" style="font-size:13px;">
+                    <option value="3">Last 3 months</option>
+                    <option value="6" selected>Last 6 months</option>
+                    <option value="12">Last 12 months</option>
+                    <option value="24">Last 2 years</option>
+                </select>
+                <select id="yearFilter" class="fi" style="font-size:13px;"></select>
+                <button onclick="openModal('historyModal')" class="btn btn-dark" style="font-size:12.5px;padding:8px 14px;">
+                    <i class="fas fa-history" style="font-size:11px;"></i>Delete History
+                </button>
+            </div>
+        </div>
+
+        <!-- ── STAT CARDS ──────────────────────── -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" style="margin-bottom:24px;">
+            <div class="stat-card sc-blue">
+                <div class="sc-icon bg-blue-100 text-blue-600"><i class="fas fa-users"></i></div>
+                <div class="sc-value" id="totalPatients">--</div>
+                <div class="sc-label">Total Patients</div>
+                <div class="sc-change"><span id="patientChange" class="sc-up">0%</span> from last month</div>
+            </div>
+            <div class="stat-card sc-green">
+                <div class="sc-icon bg-green-100 text-green-600"><i class="fas fa-hand-holding-medical"></i></div>
+                <div class="sc-value" id="totalAssistance">--</div>
+                <div class="sc-label">Medical Assistance</div>
+                <div class="sc-change"><span id="assistanceChange" class="sc-up">0%</span> from last month</div>
+            </div>
+            <div class="stat-card sc-purple">
+                <div class="sc-icon bg-purple-100 text-purple-600"><i class="fas fa-bell"></i></div>
+                <div class="sc-value" id="pendingConcerns">--</div>
+                <div class="sc-label">Pending Concerns</div>
+                <div class="sc-change"><span id="concernChange" class="sc-down">0%</span> from last month</div>
+            </div>
+            <div class="stat-card sc-red">
+                <div class="sc-icon bg-red-100 text-red-600"><i class="fas fa-money-bill-wave"></i></div>
+                <div class="sc-value" id="totalAmount" style="font-size:22px;">--</div>
+                <div class="sc-label">Total Amount</div>
+                <div class="sc-change"><span id="amountChange" class="sc-up">0%</span> from last month</div>
+            </div>
+        </div>
+
+        <!-- ── TOP CHARTS (requests + cost) ──── -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" style="margin-bottom:24px;">
+            <div class="chart-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                    <div>
+                        <p class="chart-card-title">New Requests</p>
+                        <p class="chart-card-sub">Per month</p>
+                    </div>
+                    <div class="tf-wrap" id="reqFilters">
+                        <button class="tf-btn active" data-months="3">3M</button>
+                        <button class="tf-btn" data-months="6">6M</button>
+                        <button class="tf-btn" data-months="12">1Y</button>
+                    </div>
+                </div>
+                <div style="position:relative;height:260px;"><canvas id="newRequestsChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                    <div>
+                        <p class="chart-card-title">Assistance Cost</p>
+                        <p class="chart-card-sub">Medical assistance spend</p>
+                    </div>
+                    <div class="tf-wrap" id="costFilters">
+                        <button class="tf-btn active" data-months="3">3M</button>
+                        <button class="tf-btn" data-months="6">6M</button>
+                        <button class="tf-btn" data-months="12">1Y</button>
+                    </div>
+                </div>
+                <div style="position:relative;height:260px;"><canvas id="costChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- ── ANALYTICS CHARTS ───────────────── -->
+        <div class="chart-card" style="margin-bottom:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+                <div>
+                    <p class="chart-card-title">Registered Patients per Month</p>
+                    <p class="chart-card-sub">Year-over-year breakdown</p>
+                </div>
+                <div class="tf-wrap" id="patientFilters">
+                    <button class="tf-btn active" data-filter="monthly">Monthly</button>
+                    <button class="tf-btn" data-filter="quarterly">Quarterly</button>
+                    <button class="tf-btn" data-filter="yearly">Yearly</button>
+                </div>
+            </div>
+            <div style="position:relative;height:280px;"><canvas id="patientChart"></canvas></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" style="margin-bottom:24px;">
+            <div class="chart-card">
+                <p class="chart-card-title" style="margin-bottom:3px;">Medical Assistance per Month</p>
+                <p class="chart-card-sub" style="margin-bottom:14px;">Requests over time</p>
+                <div style="position:relative;height:260px;"><canvas id="assistanceChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <p class="chart-card-title" style="margin-bottom:3px;">Patient Age Distribution</p>
+                <p class="chart-card-sub" style="margin-bottom:14px;">Breakdown by age group</p>
+                <div style="position:relative;height:260px;"><canvas id="ageChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="chart-card" style="margin-bottom:24px;">
+            <p class="chart-card-title" style="margin-bottom:3px;">Gender Distribution by Age Group</p>
+            <p class="chart-card-sub" style="margin-bottom:14px;">Male vs. female per bracket</p>
+            <div style="position:relative;height:280px;"><canvas id="genderAgeChart"></canvas></div>
+        </div>
+
+        <!-- ── RECENT TABLES ──────────────────── -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Recent Medical Assistance -->
+            <div class="table-card">
+                <div class="table-card-header">
+                    <h2 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:18px;color:#fff;margin-bottom:1px;">Recent Medical Assistance</h2>
+                    <p style="font-size:11.5px;color:#9b9189;">Latest processed records</p>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% recentAssistance.forEach(assist => { %>
+                        <tr>
+                            <td>
+                                <div class="td-name"><%= assist.name %></div>
+                                <div class="td-sub"><%= assist.address ? assist.address.substring(0,22)+'…' : 'N/A' %></div>
+                            </td>
+                            <td class="td-date"><%= new Date(assist.date).toLocaleDateString() %></td>
+                            <td class="td-amount">₱<%= assist.total.toLocaleString() %></td>
+                        </tr>
+                        <% }) %>
+                        <% if (recentAssistance.length === 0) { %>
+                        <tr><td colspan="3" style="text-align:center;padding:32px 14px;color:#9b8f87;">No records found</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Recent Patient Requests -->
+            <div class="table-card">
+                <div class="table-card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <h2 style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:18px;color:#fff;margin-bottom:1px;">Recent Patient Requests</h2>
+                        <p style="font-size:11.5px;color:#9b9189;">Latest concern submissions</p>
+                    </div>
+                    <a href="/patient/admin" style="font-size:12px;color:#c4b8ae;font-weight:600;text-decoration:none;white-space:nowrap;">View All →</a>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Concern</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% recentRequests.forEach(request => { %>
+                        <tr>
+                            <td>
+                                <div class="td-name"><%= request.fullname %></div>
+                                <div class="td-sub"><%= request.contact_number %></div>
+                            </td>
+                            <td style="font-size:12.5px;color:#6b6259;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                <%= request.concern.substring(0,42) %>…
+                            </td>
+                            <td>
+                                <span class="badge badge-<%= request.status %>">
+                                    <span class="badge-dot"></span><%= request.status %>
+                                </span>
+                            </td>
+                        </tr>
+                        <% }) %>
+                        <% if (recentRequests.length === 0) { %>
+                        <tr><td colspan="3" style="text-align:center;padding:32px 14px;color:#9b8f87;">No requests found</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ── LOADING OVERLAY ──────────────────────── -->
+<div id="loadingIndicator" class="hidden">
+    <div style="background:#faf8f5;border-radius:16px;padding:32px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;border:1px solid #ede8e2;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+        <div class="spinner"></div>
+        <p style="font-family:'DM Sans',sans-serif;font-size:13.5px;color:#4a4340;font-weight:500;">Loading analytics data…</p>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DELETE HISTORY MODAL
+═══════════════════════════════════════════════ -->
+<div id="historyModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-stripe ms-dark"></div>
+        <div class="modal-head">
+            <div>
+                <div class="modal-icon-wrap mi-dark">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="modal-tag mt-dark"><span class="modal-dot md-dark"></span>Audit Log</div>
+                <h3 class="modal-title">Deletion History</h3>
+            </div>
+            <button onclick="closeModal('historyModal')" class="modal-close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" style="padding:0;">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Entity Type</th>
+                        <th>ID</th>
+                        <th>Deleted By</th>
+                        <th>Deleted At</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (deleteHistory.length === 0) { %>
+                    <tr><td colspan="5" style="text-align:center;padding:48px 14px;color:#9b8f87;">
+                        <i class="fas fa-history" style="font-size:32px;display:block;margin-bottom:10px;color:#ede8e2;"></i>
+                        No deletion history available
+                    </td></tr>
+                    <% } else { deleteHistory.forEach(history => { %>
+                    <tr>
+                        <td><span class="entity-tag"><%= history.entity_type %></span></td>
+                        <td style="font-size:12.5px;color:#6b6259;font-weight:600;">#<%= history.entity_id %></td>
+                        <td style="font-size:13px;color:#4a4340;"><%= history.deleted_by %></td>
+                        <td style="font-size:12px;color:#9b8f87;"><%= history.formatted_date %></td>
+                        <td>
+                            <% if (history.details) { %>
+                            <button onclick="showDetails('<%= history.entity_type %>','<%= history.entity_id %>',`<%- JSON.stringify(history.details).replace(/"/g,'&quot;') %>`)"
+                                style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#1d4ed8;background:none;border:none;cursor:pointer;padding:0;">
+                                <i class="fas fa-eye" style="font-size:10px;"></i>View
+                            </button>
+                            <% } else { %>
+                            <span style="font-size:12px;color:#c4b8ae;">—</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                    <% }) } %>
+                </tbody>
+            </table>
+        </div>
+        <div class="modal-foot" style="justify-content:space-between;">
+            <span style="font-size:12.5px;color:#9b8f87;"><%= deleteHistory.length %> record<%= deleteHistory.length !== 1 ? 's' : '' %></span>
+            <button onclick="closeModal('historyModal')" class="btn btn-ghost" style="font-size:13px;padding:8px 16px;">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DETAILS MODAL
+═══════════════════════════════════════════════ -->
+<div id="detailsModal" class="modal">
+    <div class="modal-box sm">
+        <div class="modal-stripe ms-blue"></div>
+        <div class="modal-head">
+            <div>
+                <div class="modal-icon-wrap mi-blue">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </div>
+                <div class="modal-tag mt-blue"><span class="modal-dot md-blue"></span>Record Details</div>
+                <h3 class="modal-title" id="detailsTitle">Deletion Details</h3>
+            </div>
+            <button onclick="closeModal('detailsModal')" class="modal-close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <pre class="details-pre" id="detailsContent"></pre>
+        </div>
+        <div class="modal-foot">
+            <button onclick="closeModal('detailsModal')" class="btn btn-ghost" style="font-size:13px;padding:8px 16px;">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* ── MODAL HELPERS ───────────────────────── */
+    function openModal(id)  { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = 'auto'; }
+    document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') ['historyModal','detailsModal'].forEach(closeModal); });
+
+    function showDetails(entityType, entityId, detailsJson) {
+        try {
+            document.getElementById('detailsTitle').textContent = `${entityType} #${entityId}`;
+            document.getElementById('detailsContent').textContent = JSON.stringify(JSON.parse(detailsJson), null, 2);
+        } catch(e) {
+            document.getElementById('detailsTitle').textContent = `${entityType} #${entityId}`;
+            document.getElementById('detailsContent').textContent = detailsJson;
+        }
+        openModal('detailsModal');
+    }
+
+    /* ── CHART PALETTE ───────────────────────── */
+    const warmDark   = '#1a1410';
+    const warmGrid   = '#f0ece7';
+    const fontFamily = "'DM Sans', sans-serif";
+
+    const baseScales = {
+        y: { beginAtZero:true, grid:{ color:warmGrid }, ticks:{ font:{family:fontFamily,size:11}, color:'#9b8f87' } },
+        x: { grid:{ display:false }, ticks:{ font:{family:fontFamily,size:11}, color:'#9b8f87' } }
+    };
+    const baseLegend = { position:'top', labels:{ padding:16, usePointStyle:true, font:{family:fontFamily,size:12}, color:'#4a4340' } };
+
+    /* ── TOP CHARTS (requests & cost) ────────── */
+    document.addEventListener("DOMContentLoaded", function() {
+        const costPerMonth        = <%- JSON.stringify(costPerMonth) %>;
+        const newRequestsPerMonth = <%- JSON.stringify(newRequestsPerMonth) %>;
+
+        function sliceData(data, months) {
+            const s = data.slice(-months);
+            return {
+                labels: s.map(i => { const [y,m] = i.month.split('-'); return new Date(y,m-1).toLocaleString('default',{month:'short'})+' '+y; }),
+                values: s.map(i => i.total_cost || i.total_requests)
+            };
+        }
+
+        const reqChart = new Chart(document.getElementById('newRequestsChart').getContext('2d'), {
+            type: 'bar',
+            data: { labels: sliceData(newRequestsPerMonth,3).labels, datasets: [{ label:'New Requests', data:sliceData(newRequestsPerMonth,3).values, backgroundColor:warmDark, borderRadius:6 }] },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`Requests: ${c.parsed.y}` } } }, scales:baseScales }
+        });
+
+        const costChart = new Chart(document.getElementById('costChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: sliceData(costPerMonth,3).labels, datasets: [{ label:'Total Cost', data:sliceData(costPerMonth,3).values, borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.05)', borderWidth:2.5, pointBackgroundColor:'#ef4444', pointRadius:4, fill:true, tension:0.3 }] },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`₱${c.parsed.y.toLocaleString()}` } } }, scales:{ ...baseScales, y:{ ...baseScales.y, ticks:{ ...baseScales.y.ticks, callback:v=>'₱'+v.toLocaleString() } } } }
+        });
+
+        /* filter buttons for req/cost charts */
+        function bindFilters(wrapperId, chart, dataSource) {
+            document.getElementById(wrapperId).querySelectorAll('.tf-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.getElementById(wrapperId).querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+                    this.classList.add('active');
+                    const d = sliceData(dataSource, parseInt(this.dataset.months));
+                    chart.data.labels = d.labels; chart.data.datasets[0].data = d.values; chart.update();
+                });
+            });
+        }
+        bindFilters('reqFilters',  reqChart,  newRequestsPerMonth);
+        bindFilters('costFilters', costChart, costPerMonth);
+
+        document.getElementById('timeRange').addEventListener('change', function() {
+            const months = parseInt(this.value);
+            const rd = sliceData(newRequestsPerMonth, months);
+            const cd = sliceData(costPerMonth, months);
+            reqChart.data.labels = rd.labels; reqChart.data.datasets[0].data = rd.values; reqChart.update();
+            costChart.data.labels = cd.labels; costChart.data.datasets[0].data = cd.values; costChart.update();
+        });
+    });
+
+    /* ── ANALYTICS CHARTS ────────────────────── */
+    document.addEventListener("DOMContentLoaded", function () {
+        const patientChart = new Chart(document.getElementById('patientChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                datasets: [{ label:'Registered Patients', data:[], backgroundColor:'rgba(59,130,246,0.7)', borderColor:'rgba(59,130,246,1)', borderWidth:1.5, borderRadius:5 }]
+            },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ font:{family:fontFamily,size:12}, color:'#4a4340', usePointStyle:true } }, tooltip:{ callbacks:{ label:c=>c.parsed.y+' patients' } } }, scales:baseScales }
+        });
+
+        const assistanceChart = new Chart(document.getElementById('assistanceChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                datasets: [{ label:'Assistance Requests', data:[], fill:true, backgroundColor:'rgba(20,184,166,0.08)', borderColor:'#14b8a6', borderWidth:2.5, tension:0.3, pointBackgroundColor:'#14b8a6', pointRadius:4 }]
+            },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ font:{family:fontFamily,size:12}, color:'#4a4340', usePointStyle:true } }, tooltip:{ callbacks:{ label:c=>c.parsed.y+' requests' } } }, scales:baseScales }
+        });
+
+        const ageChart = new Chart(document.getElementById('ageChart').getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['0–18','19–35','36–61','61+'],
+                datasets: [{ label:'Age Distribution', data:[], backgroundColor:['rgba(239,68,68,.75)','rgba(59,130,246,.75)','rgba(234,179,8,.75)','rgba(20,184,166,.75)'], borderColor:['#ef4444','#3b82f6','#eab308','#14b8a6'], borderWidth:2, hoverOffset:8 }]
+            },
+            options: { responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'right', labels:{ font:{family:fontFamily,size:12}, color:'#4a4340', usePointStyle:true } }, tooltip:{ callbacks:{ label:c=>{ const t=c.dataset.data.reduce((a,b)=>a+b,0); return `${c.label}: ${c.parsed} (${Math.round(c.parsed/t*100)}%)`; } } } } }
+        });
+
+        const genderAgeChart = new Chart(document.getElementById('genderAgeChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['0–18','19–35','36–61','61+'],
+                datasets: [
+                    { label:'Male',   data:[], backgroundColor:'rgba(59,130,246,.7)', borderColor:'rgba(59,130,246,1)', borderWidth:1.5, borderRadius:4 },
+                    { label:'Female', data:[], backgroundColor:'rgba(239,68,68,.7)',  borderColor:'rgba(239,68,68,1)',  borderWidth:1.5, borderRadius:4 }
+                ]
+            },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ font:{family:fontFamily,size:12}, color:'#4a4340', usePointStyle:true } } }, scales:baseScales }
+        });
+
+        /* patient filter buttons */
+        document.getElementById('patientFilters').querySelectorAll('.tf-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.getElementById('patientFilters').querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        /* fetch analytics */
+        async function fetchAnalyticsData(year = new Date().getFullYear()) {
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            ['totalPatients','totalAssistance','pendingConcerns','totalAmount'].forEach(id => document.getElementById(id).textContent = '…');
+            try {
+                const res = await fetch(`/analytics/data?year=${year}`);
+                if (!res.ok) throw new Error('HTTP '+res.status);
+                const data = await res.json();
+
+                /* year filter options */
+                const yf = document.getElementById('yearFilter');
+                yf.innerHTML = '';
+                (data.availableYears?.length ? data.availableYears : [new Date().getFullYear()]).forEach(yr => {
+                    const o = document.createElement('option');
+                    o.value = yr; o.textContent = yr;
+                    if (yr == year) o.selected = true;
+                    yf.appendChild(o);
+                });
+
+                patientChart.data.datasets[0].data = data.patientsByMonth || Array(12).fill(0); patientChart.update();
+                assistanceChart.data.datasets[0].data = data.assistanceByMonth || Array(12).fill(0); assistanceChart.update();
+                ageChart.data.datasets[0].data = data.ageDistribution || Array(4).fill(0); ageChart.update();
+                genderAgeChart.data.datasets[0].data = data.genderAgeDistribution?.male   || Array(4).fill(0);
+                genderAgeChart.data.datasets[1].data = data.genderAgeDistribution?.female || Array(4).fill(0);
+                genderAgeChart.update();
+
+                if (data.stats) {
+                    document.getElementById('totalPatients').textContent  = data.stats.totalPatients?.toLocaleString() || '0';
+                    document.getElementById('totalAssistance').textContent = data.stats.totalAssistance?.toLocaleString() || '0';
+                    document.getElementById('pendingConcerns').textContent = data.stats.pendingConcerns?.toLocaleString() || '0';
+                    document.getElementById('totalAmount').textContent     = '₱'+(data.stats.totalAmount?.toLocaleString() || '0');
+
+                    function setChange(id, val) {
+                        const el = document.getElementById(id);
+                        el.textContent = `${val>0?'+':''}${val||0}%`;
+                        el.className = val>=0 ? 'sc-up' : 'sc-down';
+                    }
+                    setChange('patientChange',    data.stats.patientChange);
+                    setChange('assistanceChange', data.stats.assistanceChange);
+                    setChange('concernChange',    data.stats.concernChange);
+                    setChange('amountChange',     data.stats.amountChange);
+                }
+            } catch(err) {
+                console.error(err);
+                ['totalPatients','totalAssistance','pendingConcerns','totalAmount'].forEach(id => document.getElementById(id).textContent = 'Error');
+            } finally {
+                document.getElementById('loadingIndicator').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('yearFilter').addEventListener('change', function() { fetchAnalyticsData(this.value); });
+        fetchAnalyticsData();
+    });
+</script>
+</body>
+</html>

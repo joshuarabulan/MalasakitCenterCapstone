@@ -1,0 +1,251 @@
+<!-- Gradient Header -->
+<div class="flex justify-between items-center mb-4 bg-gradient-to-r from-blue-900 via-cyan-800 to-green-700 px-6 py-4 rounded-lg shadow-md">
+  <h2 class="text-2xl font-semibold text-white">Statement Of Account</h2>
+  <div class="flex space-x-3">
+    <!-- Download Excel -->
+    <button id="downloadBtn" class="bg-white text-green-700 hover:bg-green-100 px-4 py-2 rounded-lg flex items-center shadow disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white">
+      <i class="fas fa-download mr-2"></i> Download as Excel
+    </button>
+    <!-- Print Table -->
+    <button id="printBtn" class="bg-white text-blue-700 hover:bg-blue-100 px-4 py-2 rounded-lg flex items-center shadow disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white">
+      <i class="fas fa-print mr-2"></i> Print
+    </button>
+  </div>
+</div>
+
+<!-- Table -->
+<table id="medicalTable" class="w-full bg-white shadow rounded-lg border border-gray-200">
+  <thead class="bg-gradient-to-r from-blue-700 via-cyan-600 to-green-500 text-white">
+    <tr>
+      <th class="p-4 text-left">Name Of Patient</th>
+      <th class="p-4 text-left">Age</th>
+      <th class="p-4 text-left">Address</th>
+      <th class="p-4 text-left">Ward</th>
+      <th class="p-4 text-left">Date</th>
+      <th class="p-4 text-left">R&B</th>
+      <th class="p-4 text-left">OR/DR</th>
+      <th class="p-4 text-left">Diagnostic Fee</th>
+      <th class="p-4 text-left">Laboratory Fee</th>
+      <th class="p-4 text-left">Medicines</th>
+      <th class="p-4 text-left">Medical Supplies</th>
+      <th class="p-4 text-left">Oxygen</th>
+      <th class="p-4 text-left">Implant</th>
+      <th class="p-4 text-left">Others</th>
+      <th class="p-4 text-left font-bold">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (patients.length === 0) { %>
+      <tr>
+        <td colspan="15" class="p-4 text-center text-gray-500">No records found.</td>
+      </tr>
+    <% } else { %>
+      <% patients.forEach(patient => { %>
+        <tr class="border-b hover:bg-gray-100">
+          <td class="p-4"><%= patient.name %></td>
+          <td class="p-4"><%= patient.age %></td>
+          <td class="p-4"><%= patient.address %></td>
+          <td class="p-4"><%= patient.ward %></td>
+          <td class="p-4"><%= patient.date ? new Date(patient.date).toLocaleDateString() : '-' %></td>
+          <td class="p-4"><%= patient.rb %></td>
+          <td class="p-4"><%= patient.or_dr %></td>
+          <td class="p-4"><%= patient.diagnostic_fee %></td>
+          <td class="p-4"><%= patient.laboratory_fee %></td>
+          <td class="p-4"><%= patient.medicines %></td>
+          <td class="p-4"><%= patient.medical_supplies %></td>
+          <td class="p-4"><%= patient.oxygen %></td>
+          <td class="p-4"><%= patient.implant %></td>
+          <td class="p-4"><%= patient.others %></td>
+          <td class="p-4 font-bold text-green-600"><%= patient.total.toFixed(2) %></td>
+        </tr>
+      <% }); %>
+    <% } %>
+  </tbody>
+</table>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.3/xlsx.full.min.js"></script>
+<script>
+  // Get patients data
+  let patients = <%- JSON.stringify(patients) %>;
+  const downloadBtn = document.getElementById('downloadBtn');
+  const printBtn = document.getElementById('printBtn');
+
+  // Function to check if table has data
+  function hasTableData() {
+    return patients && patients.length > 0;
+  }
+
+  // Function to update button states
+  function updateButtonStates() {
+    const hasData = hasTableData();
+    
+    if (!hasData) {
+      downloadBtn.disabled = true;
+      printBtn.disabled = true;
+      
+      // Add tooltips or titles to explain why buttons are disabled
+      downloadBtn.title = "No records available for download";
+      printBtn.title = "No records available for printing";
+    } else {
+      downloadBtn.disabled = false;
+      printBtn.disabled = false;
+      downloadBtn.title = "Download as Excel";
+      printBtn.title = "Print table";
+    }
+  }
+
+  // Initial button state update
+  updateButtonStates();
+
+  // Download Excel with condition
+  downloadBtn.addEventListener('click', function() {
+    // Condition check before proceeding
+    if (!hasTableData()) {
+      alert("No records available for download. Please add data first.");
+      return;
+    }
+
+    if (!confirm("Are you sure you want to download this report?")) {
+      return;
+    }
+
+    try {
+      let headers = [
+        "Name", "Age", "Address", "Ward", "Date", "R&B", "OR/DR", 
+        "Diagnostic Fee", "Laboratory Fee", "Medicines", "Medical Supplies", 
+        "Oxygen", "Implant", "Others", "Total"
+      ];
+
+      let grandTotal = 0;
+
+      let data = patients.map(patient => {
+        let formatValue = (value) => 
+          (value === null || value === undefined || value === '-') ? '-' : value;
+        
+        let totalAmount = parseFloat(patient.total) || 0;
+        grandTotal += totalAmount;
+
+        return [
+          patient.name, 
+          formatValue(patient.age), 
+          patient.address, 
+          formatValue(patient.ward),
+          patient.date ? new Date(patient.date).toLocaleDateString() : '-', 
+          formatValue(patient.rb), 
+          formatValue(patient.or_dr), 
+          formatValue(patient.diagnostic_fee),
+          formatValue(patient.laboratory_fee), 
+          formatValue(patient.medicines), 
+          formatValue(patient.medical_supplies), 
+          formatValue(patient.oxygen), 
+          formatValue(patient.implant), 
+          formatValue(patient.others), 
+          totalAmount.toFixed(2)
+        ];
+      });
+
+      data.unshift(headers);
+      data.push(["", "", "", "", "", "", "", "", "", "", "", "", "", "Grand Total:", grandTotal.toFixed(2)]);
+
+      let ws = XLSX.utils.aoa_to_sheet(data);
+      
+      let lastRowIndex = data.length - 1;
+      let totalLabelRef = XLSX.utils.encode_cell({ r: lastRowIndex, c: 13 });
+      let totalValueRef = XLSX.utils.encode_cell({ r: lastRowIndex, c: 14 });
+      
+      ws[totalLabelRef].s = { font: { bold: true } };
+      ws[totalValueRef].s = { font: { bold: true } };
+
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Medical Assistance");
+      XLSX.writeFile(wb, "Medical_Assistance_Report.xlsx");
+      
+      // Optional: Show success message
+      alert("Download completed successfully!");
+      
+    } catch (error) {
+      console.error("Download error:", error);
+      alert("An error occurred while downloading. Please try again.");
+    }
+  });
+
+  // Print with condition
+  printBtn.addEventListener('click', function() {
+    // Condition check before proceeding
+    if (!hasTableData()) {
+      alert("No records available for printing. Please add data first.");
+      return;
+    }
+
+    if (!confirm("Are you sure you want to print this report?")) {
+      return;
+    }
+
+    try {
+      let table = document.getElementById('medicalTable').outerHTML;
+      let win = window.open('', '', 'width=1000,height=800');
+      win.document.write(`
+        <html>
+          <head>
+            <title>Print Statement of Account</title>
+            <style>
+              body { font-family: Arial, sans-serif; padding: 20px; }
+              h2 { color: #1e3a8a; margin-bottom: 20px; }
+              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+              th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+              th { background: linear-gradient(to right, #1e3a8a, #0891b2, #15803d); color: white; font-weight: bold; }
+              .total { font-weight: bold; color: #15803d; }
+              @media print {
+                th { background: #2563eb !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+              }
+            </style>
+          </head>
+          <body>
+            <h2>Statement Of Account</h2>
+            <p>Generated on: ${new Date().toLocaleString()}</p>
+            ${table}
+            <script>
+              window.print();
+              window.onafterprint = () => window.close();
+            <\/script>
+          </body>
+        </html>
+      `);
+      win.document.close();
+      
+    } catch (error) {
+      console.error("Print error:", error);
+      alert("An error occurred while preparing the print. Please try again.");
+    }
+  });
+
+  // Optional: Add keyboard shortcut protection (Ctrl+P)
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+      if (!hasTableData()) {
+        e.preventDefault();
+        alert("No records available for printing.");
+      }
+    }
+  });
+
+  // Optional: Monitor for data changes (if data can be updated dynamically)
+  function refreshPatientsData(newData) {
+    patients = newData;
+    updateButtonStates();
+  }
+</script>
+
+<!-- Optional: Add a visual indicator for empty state -->
+<% if (patients.length === 0) { %>
+<style>
+  #downloadBtn, #printBtn {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: auto; /* Keep pointer events to show tooltip on hover */
+  }
+  #downloadBtn:hover, #printBtn:hover {
+    background-color: white !important;
+  }
+</style>
+<% } %>

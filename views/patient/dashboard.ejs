@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Management System</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+            border-radius: 16px;
+        }
+        .btn-primary {
+            background: linear-gradient(to right, #ef4444, #dc2626);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+        .input-field {
+            transition: all 0.3s ease;
+            background: rgba(249, 250, 251, 0.8);
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+        }
+        .input-field:focus {
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+            outline: none;
+        }
+        
+        /* Enhanced Toast Notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .toast {
+            min-width: 300px;
+            max-width: 350px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: flex;
+            animation: slideInRight 0.3s ease-out, fadeOut 0.5s ease-in 2.5s forwards;
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        
+        .toast.success {
+            border-left: 5px solid #10b981;
+        }
+        
+        .toast.error {
+            border-left: 5px solid #ef4444;
+        }
+        
+        .toast.warning {
+            border-left: 5px solid #f59e0b;
+        }
+        
+        .toast.info {
+            border-left: 5px solid #3b82f6;
+        }
+        
+        .toast-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 24px;
+        }
+        
+        .toast.success .toast-icon {
+            color: #10b981;
+        }
+        
+        .toast.error .toast-icon {
+            color: #ef4444;
+        }
+        
+        .toast.warning .toast-icon {
+            color: #f59e0b;
+        }
+        
+        .toast.info .toast-icon {
+            color: #3b82f6;
+        }
+        
+        .toast-content {
+            flex: 1;
+            padding: 15px 15px 15px 0;
+        }
+        
+        .toast-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #1f2937;
+        }
+        
+        .toast-message {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.4;
+        }
+        
+        .toast-progress {
+            height: 4px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.1);
+            position: absolute;
+            bottom: 0;
+            left: 0;
+        }
+        
+        .toast-progress-bar {
+            height: 100%;
+            width: 100%;
+            animation: progressBar 3s linear forwards;
+        }
+        
+        .toast.success .toast-progress-bar {
+            background: #10b981;
+        }
+        
+        .toast.error .toast-progress-bar {
+            background: #ef4444;
+        }
+        
+        .toast.warning .toast-progress-bar {
+            background: #f59e0b;
+        }
+        
+        .toast.info .toast-progress-bar {
+            background: #3b82f6;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+        
+        @keyframes progressBar {
+            from {
+                width: 100%;
+            }
+            to {
+                width: 0%;
+            }
+        }
+        
+        .status-waiting {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .status-approved {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .status-denied {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .table-row:hover {
+            background-color: #f9fafb;
+        }
+        
+        /* Modal animations */
+        .modal {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.9) translateY(-20px);
+            transition: all 0.3s ease;
+        }
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1) translateY(0);
+        }
+        .modal-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Dashboard cards */
+        .dashboard-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-radius: 16px;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Stats */
+        .stat-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* Notification badge */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Notification dropdown */
+        .notification-dropdown {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            border-bottom: 1px solid #f3f4f6;
+            transition: background-color 0.2s;
+        }
+
+        .notification-item:hover {
+            background-color: #f9fafb;
+        }
+
+        .notification-item.unread {
+            background-color: #f0f9ff;
+        }
+        
+        /* File upload area */
+        .file-upload-area {
+            transition: all 0.3s ease;
+        }
+        .file-upload-area:hover {
+            border-color: #ef4444;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #ef4444;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Document Preview Styles */
+        .document-preview {
+            width: 100%;
+            height: 70vh;
+            border: none;
+            border-radius: 8px;
+            background: #f5f5f5;
+        }
+        
+        .document-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            color: #6b7280;
+        }
+        
+        .document-info {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .stat-grid {
+                grid-template-columns: 1fr;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .toast {
+                min-width: 250px;
+                max-width: 300px;
+            }
+        }
+
+        .notification-dropdown {
+            max-height: 400px;
+            overflow-y: auto;
+            width: 350px;
+        }
+
+        .notification-item {
+            border-bottom: 1px solid #f3f4f6;
+            transition: background-color 0.2s;
+            padding: 12px 15px;
+            cursor: pointer;
+        }
+
+        
+        .notification-time {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <div id="toastContainer" class="toast-container"></div>
+    
+    <nav class="bg-gradient-to-r from-red-600 to-red-700 text-white py-4 px-6 flex justify-between items-center shadow-lg">
+        <div class="text-xl font-semibold flex items-center">
+            <i class='bx bx-user-circle text-2xl mr-2'></i>
+            Welcome, <%= user.name %>!
+        </div>
+        <div class="flex items-center space-x-4">
+            <!-- Notification Bell -->
+            <div class="relative">
+                <button id="notificationButton" class="p-2 rounded-full hover:bg-red-700 transition">
+                    <i class='bx bx-bell text-2xl'></i>
+                    <% if (notifications && notifications.length > 0) { %>
+                        <span class="notification-badge"><%= notifications.filter(n => !n.is_read).length %></span>
+                    <% } %>
+                </button>
+                
+                <!-- Notification Dropdown -->
+                <div id="notificationDropdown" class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl z-50 hidden border border-gray-200">
+                    <div class="p-4 w-full  border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="font-semibold text-gray-800">Notifications</h3>
+                        <% if (notifications && notifications.length > 0) { %>
+                            <button id="markAllAsRead" class="text-sm text-red-600 hover:text-red-800">Mark all as read</button>
+                        <% } %>
+                    </div>
+                    <div class="notification-dropdown">
+                        <% if (notifications && notifications.length > 0) { %>
+                            <% notifications.forEach(notification => { %>
+                                <div class="notification-item <%= notification.is_read ? '' : 'unread' %>" data-id="<%= notification.id %>">
+                                    <p class="text-gray-800"><%= notification.message %></p>
+                                    <p class="notification-time"><%= new Date(notification.created_at).toLocaleString() %></p>
+                                </div>
+                            <% }); %>
+                        <% } else { %>
+                            <div class="p-4 text-center text-gray-500">
+                                No notifications
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+            
+            <a href="/" class="bg-white text-red-600 px-4 py-2 rounded-lg hover:bg-gray-100 transition flex items-center">
+                <i class='bx bx-log-out mr-1'></i> Logout
+            </a>
+        </div>
+    </nav>
+
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">Patient Management Dashboard</h1>
+        <p class="text-center text-gray-600 mb-10">Manage your patients efficiently with our comprehensive system</p>
+        
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 stat-grid">
+            <div class="stat-card p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600">Total Requests</p>
+                    <h3 class="text-2xl font-bold text-gray-800"><%= requests.length %></h3>
+                </div>
+                <div class="bg-red-100 p-3 rounded-full">
+                    <i class='bx bx-user-plus text-2xl text-red-600'></i>
+                </div>
+            </div>
+            
+            <div class="stat-card p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600">Waiting Cases</p>
+                    <h3 class="text-2xl font-bold text-gray-800">
+                        <%= requests.filter(r => r.status === 'waiting').length %>
+                    </h3>
+                </div>
+                <div class="bg-yellow-100 p-3 rounded-full">
+                    <i class='bx bx-time-five text-2xl text-yellow-600'></i>
+                </div>
+            </div>
+            
+            <div class="stat-card p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600">Approved Cases</p>
+                    <h3 class="text-2xl font-bold text-gray-800">
+                        <%= requests.filter(r => r.status === 'approved').length %>
+                    </h3>
+                </div>
+                <div class="bg-green-100 p-3 rounded-full">
+                    <i class='bx bx-check-circle text-2xl text-green-600'></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Action Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12 dashboard-grid">
+            <!-- Medical Assistance Request Card -->
+            <div class="dashboard-card glass-card p-8 flex flex-col justify-between h-full" onclick="openMedicalRequestModal()">
+                <div>
+                    <div class="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class='bx bx-plus-medical text-red-600 text-3xl'></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-3">Medical Assistance Request</h2>
+                    <p class="text-gray-600">Submit a new medical assistance request. Fill in your personal information and medical needs.</p>
+                </div>
+                <div class="mt-6">
+                    <span class="inline-flex items-center text-red-600 font-medium">
+                        Request Assistance <i class='bx bx-chevron-right ml-1'></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Request Records Card -->
+            <div class="dashboard-card glass-card p-8 flex flex-col justify-between h-full" onclick="openRequestRecordsModal()">
+                <div>
+                    <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mb-6">
+                        <i class='bx bx-clipboard text-blue-600 text-3xl'></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-3">Request Records</h2>
+                    <p class="text-gray-600">View and manage all medical assistance requests. Check status and track your submissions.</p>
+                </div>
+                <div class="mt-6">
+                    <span class="inline-flex items-center text-blue-600 font-medium">
+                        View Records <i class='bx bx-chevron-right ml-1'></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Requests -->
+        <div class="glass-card p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-history text-red-600 mr-2'></i> Recently Submitted Requests
+                </h2>
+                <span class="text-sm text-gray-500">Last 5 requests</span>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-red-600 to-red-700 text-white">
+                            <th class="py-3 px-4 text-left rounded-tl-lg">Name</th>
+                            <th class="py-3 px-4 text-left">Contact</th>
+                            <th class="py-3 px-4 text-left">Medical Assistance</th>
+                            <th class="py-3 px-4 text-left">Document</th>
+                            <th class="py-3 px-4 text-left">Status</th>
+                            <th class="py-3 px-4 text-right rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% 
+                        // Get the most recent 5 requests
+                        const recentRequests = requests.slice(0, 5);
+                        %>
+                        <% if (recentRequests.length > 0) { %>
+                            <% recentRequests.forEach(request => { %>
+                            <tr class="border-t border-gray-100 table-row">
+                                <td class="py-3 px-4 text-left font-medium"><%= request.fullname %></td>
+                                <td class="py-3 px-4 text-left"><%= request.contact_number %></td>
+                                <td class="py-3 px-4 text-left text-sm text-gray-600 truncate max-w-xs"><%= request.med_assistance %></td>
+                                <td class="py-3 px-4 text-left">
+                                    <% if (request.document_path) { %>
+                                        <button onclick="openDocumentModal('<%= request.document_path %>', '<%= request.fullname %>')" 
+                                                class="px-2 py-1 bg-blue-600 text-white rounded text-sm font-medium flex items-center">
+                                            <i class='bx bx-show mr-1'></i> View
+                                        </button>
+                                    <% } else { %>
+                                        <span class="text-gray-400 text-sm">No document</span>
+                                    <% } %>
+                                </td>
+                                <td class="py-3 px-4 text-left">
+                                    <% if (request.status === 'waiting') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-waiting">
+                                            <i class='bx bx-time-five mr-1'></i> Waiting
+                                        </span>
+                                    <% } else if (request.status === 'approved') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-approved">
+                                            <i class='bx bx-check-circle mr-1'></i> Approved
+                                        </span>
+                                    <% } else if (request.status === 'denied') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-denied">
+                                            <i class='bx bx-x-circle mr-1'></i> Denied
+                                        </span>
+                                    <% } %>
+                                </td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex justify-end space-x-2">
+                                        <button onclick="openViewRequestModal('<%= request.id %>', '<%= request.fullname %>', '<%= request.contact_number %>', '<%= request.email %>', '<%= request.birthdate %>', '<%= request.occupation %>', '<%= request.nationality %>', '<%= request.civil_status %>', '<%= request.income %>', '<%= request.med_assistance %>', '<%= request.concern %>', '<%= request.document_path %>', '<%= request.status %>')"
+                                                class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center">
+                                            <i class='bx bx-show mr-1'></i> View
+                                        </button>
+                                        <% if (request.status === 'waiting') { %>
+                                            <button onclick="openEditRequestModal('<%= request.id %>')" 
+                                                    class="px-3 py-1 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition flex items-center">
+                                                <i class='bx bx-edit mr-1'></i> Edit
+                                            </button>
+                                            <button onclick="openDeleteRequestModal('<%= request.id %>', '<%= request.fullname %>')" 
+                                                    class="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center">
+                                                <i class='bx bx-trash mr-1'></i> Delete
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-gray-500">
+                                    <i class='bx bx-inbox text-4xl mb-2 opacity-50'></i>
+                                    <p>No requests found</p>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-lg flex items-center">
+            <div class="spinner mr-3"></div>
+            <span>Processing your request...</span>
+        </div>
+    </div>
+
+    <!-- Medical Assistance Request Modal -->
+    <div id="medicalRequestModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-plus-medical text-red-600 mr-2'></i> Medical Assistance Request
+                </h2>
+                <button onclick="closeMedicalRequestModal()" class="text-gray-500 hover:text-gray-700 transition">
+                    <i class='bx bx-x text-3xl'></i>
+                </button>
+            </div>
+            
+            <form id="requestForm" action="/patient/save-request" method="POST" enctype="multipart/form-data" class="space-y-6">
+                <input type="hidden" name="user_id" value="<%= user.id %>">
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Full Name *</label>
+                        <input type="text" name="fullname" class="w-full px-4 py-3 input-field" placeholder="Juan Dela Cruz" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Contact Number *</label>
+                        <input type="tel" name="contact_number" class="w-full px-4 py-3 input-field" placeholder="+63 912 345 6789" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Email Address *</label>
+                    <input type="email" name="email" class="w-full px-4 py-3 input-field" placeholder="juan@example.com" required>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Birthdate *</label>
+                        <input type="date" name="birthdate" class="w-full px-4 py-3 input-field" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Occupation *</label>
+                        <input type="text" name="occupation" class="w-full px-4 py-3 input-field" placeholder="Your profession" required>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Nationality *</label>
+                        <input type="text" name="nationality" class="w-full px-4 py-3 input-field" placeholder="Your nationality" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Civil Status *</label>
+                        <select name="civil_status" class="w-full px-4 py-3 input-field" required>
+                            <option value="">Select...</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Divorced">Divorced</option>
+                            <option value="Widowed">Widowed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Income (PHP) *</label>
+                    <input type="number" name="income" class="w-full px-4 py-3 input-field" placeholder="Monthly income in PHP" min="0" step="0.01" required>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Medical Assistance Needed *</label>
+                    <textarea name="med_assistance" class="w-full px-4 py-3 input-field h-32" placeholder="Describe your medical assistance needs" required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Concern *</label>
+                    <textarea name="concern" class="w-full px-4 py-3 input-field h-32" placeholder="Any other concerns..." required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Supporting Documents (Optional)</label>
+                    <div class="flex items-center justify-center w-full">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 file-upload-area">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i class='bx bx-cloud-upload text-3xl text-gray-500 mb-2'></i>
+                                <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                                <p class="text-xs text-gray-500">PDF, DOC, DOCX, JPG, PNG (MAX. 5MB)</p>
+                            </div>
+                            <input id="document" name="document" type="file" class="hidden" />
+                        </label>
+                    </div>
+                    <div id="fileName" class="text-sm text-gray-600 mt-2 hidden"></div>
+                </div>
+
+                <button type="submit" class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 w-full flex items-center justify-center">
+                    <span id="submit-text">Submit Request</span>
+                    <div id="submit-spinner" class="spinner ml-2 hidden"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Request Records Modal -->
+    <div id="requestRecordsModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-6xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-clipboard text-red-600 mr-2'></i> Request Records
+                </h2>
+                <div class="flex items-center space-x-3">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search requests..." 
+                               class="input-field pl-4 pr-10 py-2 focus:border-red-300 focus:ring-0 outline-none">
+                        <i class='bx bx-search absolute right-3 top-2.5 text-gray-400'></i>
+                    </div>
+                    <button onclick="closeRequestRecordsModal()" class="text-gray-500 hover:text-gray-700 transition">
+                        <i class='bx bx-x text-3xl'></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-y-auto custom-scrollbar flex-grow">
+                <table class="w-full border-collapse">
+                    <thead class="sticky top-0">
+                        <tr class="bg-gradient-to-r from-red-600 to-red-700 text-white">
+                            <th class="py-3 px-4 text-left rounded-tl-lg">Name</th>
+                            <th class="py-3 px-4 text-left">Contact</th>
+                            <th class="py-3 px-4 text-left">Email</th>
+                            <th class="py-3 px-4 text-left">Medical Assistance</th>
+                            <th class="py-3 px-4 text-left">Document</th>
+                            <th class="py-3 px-4 text-left">Status</th>
+                            <th class="py-3 px-4 text-left">Date</th>
+                            <th class="py-3 px-4 text-right rounded-tr-lg">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody">
+                        <% if (requests.length > 0) { %>
+                            <% requests.forEach(request => { %>
+                            <tr class="border-t border-gray-100 table-row">
+                                <td class="py-3 px-4 text-left font-medium"><%= request.fullname %></td>
+                                <td class="py-3 px-4 text-left"><%= request.contact_number %></td>
+                                <td class="py-3 px-4 text-left"><%= request.email %></td>
+                                <td class="py-3 px-4 text-left text-sm text-gray-600 truncate max-w-xs"><%= request.med_assistance %></td>
+                                <td class="py-3 px-4 text-left">
+                                    <% if (request.document_path) { %>
+                                        <button onclick="openDocumentModal('<%= request.document_path %>', '<%= request.fullname %>')" 
+                                                class="px-2 py-1 bg-blue-600 text-white rounded text-sm font-medium flex items-center">
+                                            <i class='bx bx-show mr-1'></i> View
+                                        </button>
+                                    <% } else { %>
+                                        <span class="text-gray-400 text-sm">No document</span>
+                                    <% } %>
+                                </td>
+                                <td class="py-3 px-4 text-left">
+                                    <% if (request.status === 'waiting') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-waiting">
+                                            <i class='bx bx-time-five mr-1'></i> Waiting
+                                        </span>
+                                    <% } else if (request.status === 'approved') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-approved">
+                                            <i class='bx bx-check-circle mr-1'></i> Approved
+                                        </span>
+                                    <% } else if (request.status === 'denied') { %>
+                                        <span class="px-3 py-1 text-xs font-medium rounded-full status-denied">
+                                            <i class='bx bx-x-circle mr-1'></i> Denied
+                                        </span>
+                                    <% } %>
+                                </td>
+                                <td class="py-3 px-4 text-left text-sm text-gray-500">
+                                    <%= new Date(request.created_at).toLocaleDateString() %>
+                                </td>
+                                <td class="py-3 px-4 text-right">
+                                    <div class="flex justify-end space-x-2">
+                                        <button onclick="openViewRequestModal('<%= request.id %>', '<%= request.fullname %>', '<%= request.contact_number %>', '<%= request.email %>', '<%= request.birthdate %>', '<%= request.occupation %>', '<%= request.nationality %>', '<%= request.civil_status %>', '<%= request.income %>', '<%= request.med_assistance %>', '<%= request.concern %>', '<%= request.document_path %>', '<%= request.status %>')"
+                                                class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center">
+                                            <i class='bx bx-show mr-1'></i> View
+                                        </button>
+                                        <% if (request.status === 'waiting') { %>
+                                            <button onclick="openEditRequestModal('<%= request.id %>')" 
+                                                    class="px-3 py-1 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition flex items-center">
+                                                <i class='bx bx-edit mr-1'></i> Edit
+                                            </button>
+                                            <button onclick="openDeleteRequestModal('<%= request.id %>', '<%= request.fullname %>')" 
+                                                    class="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center">
+                                                <i class='bx bx-trash mr-1'></i> Delete
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="8" class="py-8 text-center text-gray-500">
+                                    <i class='bx bx-inbox text-4xl mb-2 opacity-50'></i>
+                                    <p>No requests found</p>
+                                    <button onclick="openMedicalRequestModal()" class="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                                        Create Your First Request
+                                    </button>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+            
+            <% if (requests.length > 0) { %>
+            <div class="mt-4 pt-4 border-t border-gray-200 flex justify-between items-center">
+                <span class="text-sm text-gray-600">Showing <%= requests.length %> requests</span>
+                <div class="flex space-x-2">
+                    <button class="px-3 py-1 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                        <i class='bx bx-chevron-left'></i> Previous
+                    </button>
+                    <button class="px-3 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                        Next <i class='bx bx-chevron-right'></i>
+                    </button>
+                </div>
+            </div>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- View Request Modal -->
+    <div id="viewRequestModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-user-circle text-red-600 mr-2'></i> Request Details
+                </h2>
+                <button onclick="closeViewRequestModal()" class="text-gray-500 hover:text-gray-700 transition">
+                    <i class='bx bx-x text-3xl'></i>
+                </button>
+            </div>
+            
+            <div class="space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <p id="viewFullName" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Contact Number</label>
+                        <p id="viewContactNumber" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                    <p id="viewEmail" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Birthdate</label>
+                        <p id="viewBirthdate" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Occupation</label>
+                        <p id="viewOccupation" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Nationality</label>
+                        <p id="viewNationality" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-gray-700">Civil Status</label>
+                        <p id="viewCivilStatus" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Income</label>
+                    <p id="viewIncome" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50"></p>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Medical Assistance</label>
+                    <p id="viewMedAssistance" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50 h-32 overflow-y-auto"></p>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Concern</label>
+                    <p id="viewConcern" class="input-field w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50 h-32 overflow-y-auto"></p>
+                </div>
+
+                <div class="space-y-2" id="documentSection">
+                    <label class="block text-sm font-medium text-gray-700">Supporting Document</label>
+                    <a id="viewDocument" href="#" target="_blank" class="text-blue-600 hover:text-blue-800 flex items-center">
+                        <i class='bx bx-file mr-2'></i> View Document
+                    </a>
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Status</label>
+                    <p id="viewStatus" class="px-3 py-1 text-xs font-medium rounded-full inline-block"></p>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-4">
+                    <button type="button" onclick="closeViewRequestModal()" 
+                            class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                        Close
+                    </button>
+                    <% if (requests && requests.status === 'waiting') { %>
+                        <button type="button" id="editRequestBtn" 
+                                class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition">
+                            Edit Request
+                        </button>
+                        <button type="button" id="deleteRequestBtn" 
+                                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                            Delete Request
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Request Modal -->
+    <div id="editRequestModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-edit text-red-600 mr-2'></i> Edit Request
+                </h2>
+                <button onclick="closeEditRequestModal()" class="text-gray-500 hover:text-gray-700 transition">
+                    <i class='bx bx-x text-3xl'></i>
+                </button>
+            </div>
+            
+            <form id="editRequestForm" method="POST" enctype="multipart/form-data" class="space-y-6">
+                <input type="hidden" name="request_id" id="editRequestId">
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Full Name *</label>
+                        <input type="text" name="fullname" id="editFullname" class="w-full px-4 py-3 input-field" placeholder="Juan Dela Cruz" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Contact Number *</label>
+                        <input type="tel" name="contact_number" id="editContactNumber" class="w-full px-4 py-3 input-field" placeholder="+63 912 345 6789" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Email Address *</label>
+                    <input type="email" name="email" id="editEmail" class="w-full px-4 py-3 input-field" placeholder="juan@example.com" required>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Birthdate *</label>
+                        <input type="date" name="birthdate" id="editBirthdate" class="w-full px-4 py-3 input-field" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Occupation *</label>
+                        <input type="text" name="occupation" id="editOccupation" class="w-full px-4 py-3 input-field" placeholder="Your profession" required>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Nationality *</label>
+                        <input type="text" name="nationality" id="editNationality" class="w-full px-4 py-3 input-field" placeholder="Your nationality" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-700 mb-2 font-medium">Civil Status *</label>
+                        <select name="civil_status" id="editCivilStatus" class="w-full px-4 py-3 input-field" required>
+                            <option value="">Select...</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Divorced">Divorced</option>
+                            <option value="Widowed">Widowed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Income (PHP) *</label>
+                    <input type="number" name="income" id="editIncome" class="w-full px-4 py-3 input-field" placeholder="Monthly income in PHP" min="0" step="0.01" required>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Medical Assistance Needed *</label>
+                    <textarea name="med_assistance" id="editMedAssistance" class="w-full px-4 py-3 input-field h-32" placeholder="Describe your medical assistance needs" required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Concern *</label>
+                    <textarea name="concern" id="editConcern" class="w-full px-4 py-3 input-field h-32" placeholder="Any other concerns..." required></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 mb-2 font-medium">Supporting Documents (Optional)</label>
+                    <div class="flex items-center justify-center w-full">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 file-upload-area">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i class='bx bx-cloud-upload text-3xl text-gray-500 mb-2'></i>
+                                <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                                <p class="text-xs text-gray-500">PDF, DOC, DOCX, JPG, PNG (MAX. 5MB)</p>
+                            </div>
+                            <input id="editDocument" name="document" type="file" class="hidden" />
+                        </label>
+                    </div>
+                    <div id="editFileName" class="text-sm text-gray-600 mt-2">
+                        <span id="currentDocumentName"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 w-full flex items-center justify-center">
+                    <span id="edit-submit-text">Update Request</span>
+                    <div id="edit-submit-spinner" class="spinner ml-2 hidden"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteRequestModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-trash text-red-600 mr-2'></i> Delete Request
+                </h2>
+                <button onclick="closeDeleteRequestModal()" class="text-gray-500 hover:text-gray-700 transition">
+                    <i class='bx bx-x text-3xl'></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <p class="text-gray-700">Are you sure you want to delete the request for <span id="deleteRequestName" class="font-semibold"></span>? This action cannot be undone.</p>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeDeleteRequestModal()" 
+                            class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition">
+                        Cancel
+                    </button>
+                    <button type="button" id="confirmDeleteRequestBtn" 
+                            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                        Delete Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document View Modal -->
+    <div id="documentModal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 hidden">
+        <div class="modal glass-card rounded-2xl p-8 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white py-2">
+                <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class='bx bx-file text-red-600 mr-2'></i> Patient Document
+                </h2>
+                <button onclick="closeDocumentModal()" class="text-gray-500 hover:text-gray-700 transition">
+                    <i class='bx bx-x text-3xl'></i>
+                </button>
+            </div>
+            
+            <div class="space-y-5">
+                <p class="mb-4">Document for: <span id="documentPatientName" class="font-bold"></span></p>
+                
+                <div id="documentPreview">
+                    <div class="document-placeholder">
+                        <i class='bx bx-file text-4xl mb-2'></i>
+                        <p>Loading document preview...</p>
+                    </div>
+                </div>
+                
+                <div class="document-info">
+                    <p class="text-sm">If the document doesn't load, you can <a id="documentDownloadLink" href="#" class="text-blue-500 hover:underline">download it directly</a>.</p>
+                </div>
+                
+                <div class="flex justify-end mt-6">
+                    <button onclick="closeDocumentModal()" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+        // Enhanced Toast Notification Function
+        function showToast(type, title, message) {
+            const toastContainer = document.getElementById('toastContainer');
+            
+            // Create toast element
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            // Set icon based on type
+            let iconClass;
+            switch(type) {
+                case 'success':
+                    iconClass = 'bx bx-check-circle';
+                    break;
+                case 'error':
+                    iconClass = 'bx bx-error-circle';
+                    break;
+                case 'warning':
+                    iconClass = 'bx bx-error';
+                    break;
+                case 'info':
+                    iconClass = 'bx bx-info-circle';
+                    break;
+                default:
+                    iconClass = 'bx bx-info-circle';
+            }
+            
+            // Toast content
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="${iconClass}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <div class="toast-progress">
+                    <div class="toast-progress-bar"></div>
+                </div>
+            `;
+            
+            // Add toast to container
+            toastContainer.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+                toast.style.opacity = '1';
+            }, 10);
+            
+            // Remove toast after animation completes
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100%)';
+                toast.style.opacity = '0';
+                
+                // Remove from DOM after fade out
+                setTimeout(() => {
+                    toastContainer.removeChild(toast);
+                }, 500);
+            }, 3000);
+        }
+        
+        // Notification System Functions
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById('notificationDropdown');
+            if (dropdown.classList.contains('hidden')) {
+                dropdown.classList.remove('hidden');
+                // Fetch latest notifications when opening
+                fetchNotifications();
+            } else {
+                dropdown.classList.add('hidden');
+            }
+        }
+        
+        function fetchNotifications() {
+            fetch('/patient/notifications')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateNotificationUI(data.notifications);
+                    } else {
+                        console.error('Failed to fetch notifications');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching notifications:', error);
+                });
+        }
+        
+        function updateNotificationUI(notifications) {
+            const dropdownContent = document.querySelector('.notification-dropdown');
+            const badge = document.querySelector('.notification-badge');
+            
+            // Update badge count
+            const unreadCount = notifications.filter(n => !n.is_read).length;
+            if (unreadCount > 0) {
+                if (badge) {
+                    badge.textContent = unreadCount;
+                } else {
+                    // Create badge if it doesn't exist
+                    const newBadge = document.createElement('span');
+                    newBadge.className = 'notification-badge';
+                    newBadge.textContent = unreadCount;
+                    document.getElementById('notificationButton').appendChild(newBadge);
+                }
+            } else if (badge) {
+                badge.remove();
+            }
+            
+            // Update dropdown content
+            if (notifications.length > 0) {
+                let html = '';
+                notifications.forEach(notification => {
+                    html += `
+                        <div class="notification-item ${notification.is_read ? '' : 'unread'}" data-id="${notification.id}">
+                            <p class="text-gray-800">${notification.message}</p>
+                            <p class="notification-time">${new Date(notification.created_at).toLocaleString()}</p>
+                        </div>
+                    `;
+                });
+                dropdownContent.innerHTML = html;
+                
+                // Show mark all as read button
+                document.getElementById('markAllAsRead').style.display = 'block';
+                
+                // Add click event to each notification
+                document.querySelectorAll('.notification-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        markNotificationAsRead(this.dataset.id);
+                    });
+                });
+            } else {
+                dropdownContent.innerHTML = '<div class="p-4 text-center text-gray-500">No notifications</div>';
+                const markAllBtn = document.getElementById('markAllAsRead');
+                if (markAllBtn) markAllBtn.style.display = 'none';
+            }
+        }
+        
+        
+        
+        function markAllNotificationsAsRead() {
+            fetch('/patient/mark-all-notification', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update UI without full page reload
+                    fetchNotifications();
+                    showToast('success', 'Success', 'All notifications marked as read');
+                    window.location.reload();
+                } else {
+                    showToast('error', 'Error', 'Failed to mark all notifications as read');
+                }
+            })
+            .catch(error => {
+                console.error('Error marking all notifications as read:', error);
+                showToast('error', 'Error', 'Something went wrong');
+            });
+        }
+        
+        // Set up notification auto-refresh (every 10 seconds)
+        function setupNotificationAutoRefresh() {
+            setInterval(fetchNotifications, 10000); // 10 seconds
+        }
+        
+        // Modal functions
+        function openMedicalRequestModal() {
+            document.getElementById('medicalRequestModal').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('medicalRequestModal').classList.add('active');
+                document.querySelector('#medicalRequestModal .modal').classList.add('active');
+            }, 10);
+        }
+
+        function closeMedicalRequestModal() {
+            document.getElementById('medicalRequestModal').classList.remove('active');
+            document.querySelector('#medicalRequestModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('medicalRequestModal').classList.add('hidden');
+            }, 300);
+        }
+
+        function openRequestRecordsModal() {
+            document.getElementById('requestRecordsModal').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('requestRecordsModal').classList.add('active');
+                document.querySelector('#requestRecordsModal .modal').classList.add('active');
+            }, 10);
+        }
+
+        function closeRequestRecordsModal() {
+            document.getElementById('requestRecordsModal').classList.remove('active');
+            document.querySelector('#requestRecordsModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('requestRecordsModal').classList.add('hidden');
+            }, 300);
+        }
+
+        function openViewRequestModal(id, fullname, contact_number, email, birthdate, occupation, nationality, civil_status, income, med_assistance, concern, document_path, status) {
+            document.getElementById('viewFullName').textContent = fullname;
+            document.getElementById('viewContactNumber').textContent = contact_number;
+            document.getElementById('viewEmail').textContent = email;
+            document.getElementById('viewBirthdate').textContent = new Date(birthdate).toLocaleDateString();
+            document.getElementById('viewOccupation').textContent = occupation;
+            document.getElementById('viewNationality').textContent = nationality;
+            document.getElementById('viewCivilStatus').textContent = civil_status;
+            document.getElementById('viewIncome').textContent = '₱' + parseFloat(income).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+            document.getElementById('viewMedAssistance').textContent = med_assistance;
+            document.getElementById('viewConcern').textContent = concern;
+            
+            const documentSection = document.getElementById('documentSection');
+            const documentLink = document.getElementById('viewDocument');
+            
+            if (document_path) {
+                documentSection.classList.remove('hidden');
+                documentLink.href = '/uploads/' + document_path;
+            } else {
+                documentSection.classList.add('hidden');
+            }
+            
+            const statusElement = document.getElementById('viewStatus');
+            statusElement.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            statusElement.className = 'px-3 py-1 text-xs font-medium rounded-full inline-block ';
+            
+            if (status === 'waiting') {
+                statusElement.classList.add('status-waiting');
+                statusElement.innerHTML = '<i class="bx bx-time-five mr-1"></i> ' + statusElement.textContent;
+                
+                // Show edit and delete buttons for waiting requests
+                document.getElementById('editRequestBtn').style.display = 'inline-block';
+                document.getElementById('deleteRequestBtn').style.display = 'inline-block';
+                
+                // Set up edit and delete buttons
+                document.getElementById('editRequestBtn').onclick = function() {
+                    closeViewRequestModal();
+                    setTimeout(() => {
+                        openEditRequestModal(id);
+                    }, 300);
+                };
+                
+                document.getElementById('deleteRequestBtn').onclick = function() {
+                    closeViewRequestModal();
+                    setTimeout(() => {
+                        openDeleteRequestModal(id, fullname);
+                    }, 300);
+                };
+            } else {
+                // Hide edit and delete buttons for non-waiting requests
+                document.getElementById('editRequestBtn').style.display = 'none';
+                document.getElementById('deleteRequestBtn').style.display = 'none';
+                
+                if (status === 'approved') {
+                    statusElement.classList.add('status-approved');
+                    statusElement.innerHTML = '<i class="bx bx-check-circle mr-1"></i> ' + statusElement.textContent;
+                } else if (status === 'denied') {
+                    statusElement.classList.add('status-denied');
+                    statusElement.innerHTML = '<i class="bx bx-x-circle mr-1"></i> ' + statusElement.textContent;
+                }
+            }
+            
+            document.getElementById('viewRequestModal').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('viewRequestModal').classList.add('active');
+                document.querySelector('#viewRequestModal .modal').classList.add('active');
+            }, 10);
+        }
+
+        function closeViewRequestModal() {
+            document.getElementById('viewRequestModal').classList.remove('active');
+            document.querySelector('#viewRequestModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('viewRequestModal').classList.add('hidden');
+            }, 300);
+        }
+
+        function openEditRequestModal(requestId) {
+            // Show loading overlay
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            // Fetch request data
+            fetch(`/patient/edit-request/${requestId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showToast('error', 'Error!', data.error);
+                        return;
+                    }
+                    
+                    const request = data.request;
+                    
+                    // Populate form fields
+                    document.getElementById('editRequestId').value = request.id;
+                    document.getElementById('editFullname').value = request.fullname;
+                    document.getElementById('editContactNumber').value = request.contact_number;
+                    document.getElementById('editEmail').value = request.email;
+                    document.getElementById('editBirthdate').value = new Date(request.birthdate).toISOString().split('T')[0];
+                    document.getElementById('editOccupation').value = request.occupation;
+                    document.getElementById('editNationality').value = request.nationality;
+                    document.getElementById('editCivilStatus').value = request.civil_status;
+                    document.getElementById('editIncome').value = request.income;
+                    document.getElementById('editMedAssistance').value = request.med_assistance;
+                    document.getElementById('editConcern').value = request.concern;
+                    
+                    // Show current document if exists
+                    const currentDocumentName = document.getElementById('currentDocumentName');
+                    if (request.document_path) {
+                        currentDocumentName.textContent = `Current file: ${request.document_path}`;
+                        currentDocumentName.classList.remove('hidden');
+                    } else {
+                        currentDocumentName.textContent = 'No document uploaded';
+                        currentDocumentName.classList.remove('hidden');
+                    }
+                    
+                    // Show modal
+                    document.getElementById('editRequestModal').classList.remove('hidden');
+                    setTimeout(() => {
+                        document.getElementById('editRequestModal').classList.add('active');
+                        document.querySelector('#editRequestModal .modal').classList.add('active');
+                    }, 10);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('error', 'Error!', 'Failed to load request data.');
+                })
+                .finally(() => {
+                    document.getElementById('loadingOverlay').classList.add('hidden');
+                });
+        }
+
+        function closeEditRequestModal() {
+            document.getElementById('editRequestModal').classList.remove('active');
+            document.querySelector('#editRequestModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('editRequestModal').classList.add('hidden');
+            }, 300);
+        }
+
+        function openDeleteRequestModal(requestId, fullname) {
+            document.getElementById('deleteRequestName').textContent = fullname;
+            document.getElementById('confirmDeleteRequestBtn').dataset.requestId = requestId;
+            
+            document.getElementById('deleteRequestModal').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('deleteRequestModal').classList.add('active');
+                document.querySelector('#deleteRequestModal .modal').classList.add('active');
+            }, 10);
+        }
+
+        function closeDeleteRequestModal() {
+            document.getElementById('deleteRequestModal').classList.remove('active');
+            document.querySelector('#deleteRequestModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('deleteRequestModal').classList.add('hidden');
+            }, 300);
+        }
+
+        function openDocumentModal(documentPath, patientName) {
+            document.getElementById('documentModal').classList.remove('hidden');
+            document.getElementById('documentPatientName').textContent = patientName;
+            
+            const documentUrl = `/uploads/${documentPath}`;
+            document.getElementById('documentDownloadLink').href = documentUrl;
+            
+            // Check file extension to determine how to display
+            const extension = documentPath.split('.').pop().toLowerCase();
+            const previewDiv = document.getElementById('documentPreview');
+            
+            if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+                // Image file
+                previewDiv.innerHTML = `<img src="${documentUrl}" alt="Patient document" class="w-full h-auto max-h-[70vh] object-contain">`;
+            } else if (['pdf'].includes(extension)) {
+                // PDF file
+                previewDiv.innerHTML = `<iframe src="${documentUrl}" class="document-preview" frameborder="0"></iframe>`;
+            } else if (['doc', 'docx'].includes(extension)) {
+                // Word document - can't be embedded, show download option
+                previewDiv.innerHTML = `
+                    <div class="document-placeholder">
+                        <i class='bx bx-file-word text-4xl mb-2 text-blue-500'></i>
+                        <p>Word documents cannot be previewed in browser</p>
+                        <p class="mt-4"><a href="${documentUrl}" class="text-blue-500 hover:underline font-medium" download>Download Document</a></p>
+                    </div>
+                `;
+            } else {
+                // Unknown file type
+                previewDiv.innerHTML = `
+                    <div class="document-placeholder">
+                        <i class='bx bx-file text-4xl mb-2'></i>
+                        <p>This file type cannot be previewed</p>
+                        <p class="mt-4"><a href="${documentUrl}" class="text-blue-500 hover:underline font-medium" download>Download Document</a></p>
+                    </div>
+                `;
+            }
+            
+            setTimeout(() => {
+                document.getElementById('documentModal').classList.add('active');
+                document.querySelector('#documentModal .modal').classList.add('active');
+            }, 10);
+        }
+
+        function closeDocumentModal() {
+            document.getElementById('documentModal').classList.remove('active');
+            document.querySelector('#documentModal .modal').classList.remove('active');
+            setTimeout(() => {
+                document.getElementById('documentModal').classList.add('hidden');
+            }, 300);
+        }
+
+        // Handle edit form submission
+        document.getElementById('editRequestForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const submitButton = this.querySelector('button[type="submit"]');
+            const submitText = document.getElementById('edit-submit-text');
+            const submitSpinner = document.getElementById('edit-submit-spinner');
+            
+            // Show loading state
+            submitText.classList.add('hidden');
+            submitSpinner.classList.remove('hidden');
+            submitButton.disabled = true;
+            
+            // Show loading overlay
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            const formData = new FormData(this);
+            const requestId = document.getElementById('editRequestId').value;
+            
+            fetch(`/patient/update-request/${requestId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('success', 'Success!', data.message || 'Request updated successfully!');
+                    closeEditRequestModal();
+                    setTimeout(() => { location.reload(); }, 1000);
+                } else {
+                    showToast('error', 'Error!', data.message || 'Failed to update request.');
+                    submitText.classList.remove('hidden');
+                    submitSpinner.classList.add('hidden');
+                    submitButton.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Error!', 'Something went wrong. Please try again.');
+                submitText.classList.remove('hidden');
+                submitSpinner.classList.add('hidden');
+                submitButton.disabled = false;
+            })
+            .finally(() => {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            });
+        });
+
+        // Handle delete request
+        document.getElementById('confirmDeleteRequestBtn').addEventListener('click', function() {
+            const requestId = this.dataset.requestId;
+            
+            // Show loading overlay
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            fetch(`/patient/delete-request/${requestId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('success', 'Success!', data.message || 'Request deleted successfully!');
+                    closeDeleteRequestModal();
+                    // Reload the page to reflect the changes
+                    setTimeout(() => { location.reload(); }, 1000);
+                } else {
+                    showToast('error', 'Error!', data.message || 'Failed to delete request.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Error!', 'Something went wrong. Please try again.');
+            })
+            .finally(() => {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            });
+        });
+
+        // File upload handling for edit form
+        const editFileInput = document.getElementById('editDocument');
+        const editFileName = document.getElementById('editFileName');
+        
+        editFileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                const currentDocumentName = document.getElementById('currentDocumentName');
+                currentDocumentName.textContent = `New file: ${this.files[0].name}`;
+                currentDocumentName.classList.remove('hidden');
+            }
+        });
+
+        // File upload handling for create form
+        const fileInput = document.getElementById('document');
+        const fileName = document.getElementById('fileName');
+        
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files.length > 0) {
+                fileName.textContent = this.files[0].name;
+                fileName.classList.remove('hidden');
+            } else {
+                fileName.classList.add('hidden');
+            }
+        });
+
+        // Search functionality for request records
+        const searchInput = document.getElementById('searchInput');
+        const requestsTableBody = document.getElementById('requestsTableBody');
+        
+        if (searchInput && requestsTableBody) {
+            searchInput.addEventListener('keyup', function() {
+                const searchText = this.value.toLowerCase();
+                const rows = requestsTableBody.getElementsByTagName('tr');
+                
+                for (let i = 0; i < rows.length; i++) {
+                    const cells = rows[i].getElementsByTagName('td');
+                    let found = false;
+                    
+                    for (let j = 0; j < cells.length; j++) {
+                        const cellText = cells[j].textContent.toLowerCase();
+                        if (cellText.includes(searchText)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    
+                    if (found) {
+                        rows[i].style.display = '';
+                    } else {
+                        rows[i].style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // Form submission with file upload for create form
+        document.getElementById('requestForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const submitButton = this.querySelector('button[type="submit"]');
+            const submitText = document.getElementById('submit-text');
+            const submitSpinner = document.getElementById('submit-spinner');
+            
+            // Show loading state
+            submitText.classList.add('hidden');
+            submitSpinner.classList.remove('hidden');
+            submitButton.disabled = true;
+            
+            // Show loading overlay
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            const formData = new FormData(this);
+            
+            fetch('/patient/save-request', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success toast
+                    showToast('success', 'Success!', data.message || 'Patient information created successfully!');
+                    
+                    closeMedicalRequestModal();
+                    // Reload the page to show the new request
+                    setTimeout(() => { location.reload(); }, 1000);
+                } else {
+                    showToast('error', 'Error!', data.message || 'Failed to create patient information.');
+                    
+                    submitText.classList.remove('hidden');
+                    submitSpinner.classList.add('hidden');
+                    submitButton.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Error!', 'Something went wrong. Please try again.');
+                
+                submitText.classList.remove('hidden');
+                submitSpinner.classList.add('hidden');
+                submitButton.disabled = false;
+            })
+            .finally(() => {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            });
+        });
+        
+        // Event listener for notification button
+        document.getElementById('notificationButton').addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleNotificationDropdown();
+        });
+        
+        // Event listener for mark all as read button
+        document.getElementById('markAllAsRead').addEventListener('click', function(e) {
+            e.stopPropagation();
+            markAllNotificationsAsRead();
+        });
+        
+        // Close notification dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('notificationDropdown');
+            const button = document.getElementById('notificationButton');
+            
+            if (!dropdown.contains(e.target) && !button.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+        
+        // Prevent dropdown from closing when clicking inside it
+        document.getElementById('notificationDropdown').addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+        
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    const modalId = overlay.id;
+                    if (modalId === 'medicalRequestModal') closeMedicalRequestModal();
+                    if (modalId === 'requestRecordsModal') closeRequestRecordsModal();
+                    if (modalId === 'viewRequestModal') closeViewRequestModal();
+                    if (modalId === 'editRequestModal') closeEditRequestModal();
+                    if (modalId === 'deleteRequestModal') closeDeleteRequestModal();
+                    if (modalId === 'documentModal') closeDocumentModal();
+                }
+            });
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!document.getElementById('medicalRequestModal').classList.contains('hidden')) closeMedicalRequestModal();
+                if (!document.getElementById('requestRecordsModal').classList.contains('hidden')) closeRequestRecordsModal();
+                if (!document.getElementById('viewRequestModal').classList.contains('hidden')) closeViewRequestModal();
+                if (!document.getElementById('editRequestModal').classList.contains('hidden')) closeEditRequestModal();
+                if (!document.getElementById('deleteRequestModal').classList.contains('hidden')) closeDeleteRequestModal();
+                if (!document.getElementById('documentModal').classList.contains('hidden')) closeDocumentModal();
+                document.getElementById('notificationDropdown').classList.add('hidden');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('success')) {
+                showToast('success', 'Success!', 'Patient information created successfully!');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            
+            // Set up notification auto-refresh
+            setupNotificationAutoRefresh();
+            
+            // Add click event to existing notifications (for initial page load)
+            document.querySelectorAll('.notification-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    markNotificationAsRead(this.dataset.id);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

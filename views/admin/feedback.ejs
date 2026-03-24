@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Analytics</title>
+    <link rel="icon" type="image/png" href="/img/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sans+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<style>
+    /* PDF modal variant overrides */
+.dm-modal-stripe--pdf {
+    background: linear-gradient(90deg, #1d4ed8, #2563eb, #3b82f6);
+}
+.dm-icon-wrap--pdf {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+.dm-warning-tag--pdf {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+}
+.dm-warning-dot--pdf {
+    background: #2563eb;
+}
+.dm-btn-download {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+}
+.dm-btn-download:hover {
+    background: #1e40af;
+}
+
+/* ── SINGLE DELETE MODAL ──────────────────────── */
+.sd-modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,8,6,0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9100;
+    animation: dm-fadeIn 0.2s ease forwards;
+}
+.sd-modal-overlay.hidden { display: none; }
+
+.sd-modal-box {
+    background: #faf8f5;
+    border-radius: 18px;
+    width: calc(100% - 32px);
+    max-width: 380px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 16px 48px rgba(0,0,0,0.20), 0 0 0 1px rgba(0,0,0,0.06);
+    animation: dm-slideUp 0.28s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+.sd-stripe {
+    height: 3px;
+    background: linear-gradient(90deg, #c0392b 0%, #e74c3c 50%, #c0392b 100%);
+    background-size: 200% 100%;
+    animation: dm-shimmer 2s ease infinite;
+}
+.sd-body { padding: 26px 26px 22px; }
+.sd-icon-wrap {
+    width: 46px; height: 46px;
+    background: #fdecea; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid rgba(192,57,43,0.18);
+    margin-bottom: 14px;
+}
+.sd-icon-wrap svg {
+    width: 20px; height: 20px;
+    stroke: #c0392b; stroke-width: 2;
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.sd-patient-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #fff; border: 1px solid #ede8e2;
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; color: #3d2f28; font-weight: 500;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.sd-patient-chip i { color: #c0392b; font-size: 11px; }
+.sd-title {
+    font-family: 'Sans Serif', Georgia, serif;
+    font-style: italic; font-size: 22px; color: #1a1410;
+    line-height: 1.25; margin-bottom: 7px;
+}
+.sd-desc { font-size: 13px; color: #7a6f68; line-height: 1.65; margin-bottom: 20px; }
+.sd-divider { height: 1px; background: #ede8e2; margin: 0 -26px 18px; }
+.sd-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  * { box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; }
+
+  /* ── BUTTONS ─────────────────────────────────── */
+  .btn-pdf {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    background: #1a7a42;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(26,122,66,0.30);
+    transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+    letter-spacing: 0.01em;
+  }
+  .btn-pdf:hover { background: #155f34; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,122,66,0.40); }
+  .btn-pdf:active { transform: scale(0.97); }
+
+  .btn-delete-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    background: #c0392b;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(192,57,43,0.30);
+    transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+    letter-spacing: 0.01em;
+  }
+  .btn-delete-all:hover { background: #a93226; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(192,57,43,0.42); }
+  .btn-delete-all:active { transform: scale(0.97); }
+
+  /* ── TABLE ───────────────────────────────────── */
+  .table-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+    overflow: hidden;
+  }
+
+  .table-card table { width: 100%; border-collapse: collapse; }
+
+  .table-card thead th {
+    background: #f8f6f3;
+    padding: 12px 20px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #9b8f87;
+    border-bottom: 1px solid #ede8e2;
+  }
+
+  .table-card tbody tr {
+    border-bottom: 1px solid #f3ede8;
+    transition: background 0.14s;
+  }
+  .table-card tbody tr:last-child { border-bottom: none; }
+  .table-card tbody tr:hover { background: #faf8f5; }
+
+  .table-card tbody td {
+    padding: 14px 20px;
+    font-size: 13.5px;
+    vertical-align: middle;
+    color: #2e2a26;
+  }
+
+  .patient-avatar {
+    width: 38px; height: 38px;
+    background: #fdecea;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #c0392b;
+    flex-shrink: 0;
+  }
+
+  .score-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 12.5px; font-weight: 600;
+  }
+  .score-high   { background: #e6f9ef; color: #1a7a42; }
+  .score-medium { background: #fef9ea; color: #a0760d; }
+  .score-low    { background: #fdecea; color: #c0392b; }
+
+  .score-bar-track {
+    width: 80px; height: 4px;
+    background: #ede8e2; border-radius: 2px;
+    margin-top: 5px; overflow: hidden;
+  }
+  .score-bar-fill { height: 100%; border-radius: 2px; }
+
+  .row-delete-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px; font-weight: 500;
+    border: 1.5px solid rgba(192,57,43,0.2);
+    background: transparent; color: #c0392b;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .row-delete-btn:hover { background: #fdecea; border-color: rgba(192,57,43,0.35); }
+
+  .filter-btn {
+    padding: 6px 14px; border-radius: 7px;
+    font-size: 12.5px; font-weight: 500;
+    border: 1px solid transparent; cursor: pointer;
+    background: #f0ece7; color: #6b6259;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { background: #e5dfd8; color: #1a1410; }
+  .filter-btn.active { background: #1a1410; color: #fff; }
+
+  /* ── TABLE HEADER LAYOUT ─────────────────────── */
+  .table-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #ede8e2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .table-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .table-header-filters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .search-wrap {
+    position: relative;
+    width: 260px;
+    flex-shrink: 0;
+  }
+  .search-wrap i {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #b5a89e;
+    font-size: 12px;
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 8px 12px 8px 32px;
+    border: 1.5px solid #e8e0db;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #3d2f28;
+    background: #faf8f6;
+    outline: none;
+    transition: border-color .2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .search-wrap input:focus { border-color: #c4a882; }
+
+  /* ── MODAL ───────────────────────────────────── */
+  .dm-modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,8,6,0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9000;
+    animation: dm-fadeIn 0.22s ease forwards;
+  }
+  .dm-modal-overlay.hidden { display: none; }
+
+  @keyframes dm-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dm-slideUp {
+    from { opacity: 0; transform: translateY(22px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .dm-modal-box {
+    background: #faf8f5;
+    border-radius: 20px;
+    width: calc(100% - 32px);
+    max-width: 420px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.06);
+    animation: dm-slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+
+  .dm-modal-stripe {
+    height: 4px;
+    background: linear-gradient(90deg, #c0392b 0%, #e74c3c 50%, #c0392b 100%);
+    background-size: 200% 100%;
+    animation: dm-shimmer 2s ease infinite;
+  }
+  @keyframes dm-shimmer {
+    0%  { background-position: 0%; }
+    50% { background-position: 100%; }
+    100%{ background-position: 0%; }
+  }
+
+  .dm-modal-body { padding: 30px 30px 26px; }
+
+  .dm-icon-wrap {
+    width: 50px; height: 50px;
+    background: #fdecea; border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid rgba(192,57,43,0.18);
+    margin-bottom: 16px;
+  }
+  .dm-icon-wrap svg {
+    width: 22px; height: 22px;
+    stroke: #c0392b; stroke-width: 2;
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .dm-warning-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff8f7;
+    border: 1px solid rgba(192,57,43,0.18);
+    border-radius: 6px; padding: 5px 11px;
+    font-size: 11px; font-weight: 600;
+    color: #c0392b; letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .dm-warning-dot {
+    width: 6px; height: 6px;
+    background: #c0392b; border-radius: 50%;
+    animation: dm-blink 1.4s ease-in-out infinite;
+  }
+  @keyframes dm-blink {
+    0%,100% { opacity:1; transform:scale(1); }
+    50%      { opacity:0.35; transform:scale(0.7); }
+  }
+
+  .dm-modal-title {
+    font-family: 'Sans Serif', Georgia, serif;
+    font-style: italic; font-size: 25px; color: #1a1410;
+    line-height: 1.2; margin-bottom: 10px; letter-spacing: -0.01em;
+  }
+  .dm-modal-desc { font-size: 13.5px; color: #7a6f68; line-height: 1.7; margin-bottom: 26px; }
+  .dm-modal-desc strong { color: #1a1410; font-weight: 600; }
+
+  .dm-divider { height: 1px; background: #ede8e2; margin: 0 -30px 22px; }
+
+  .dm-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  .dm-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px; font-weight: 500;
+    padding: 10px 22px; border-radius: 10px;
+    border: none; cursor: pointer;
+    letter-spacing: 0.01em; transition: all 0.18s ease;
+  }
+  .dm-btn-cancel { background: #ede8e2; color: #4a4340; }
+  .dm-btn-cancel:hover { background: #e0d9d1; color: #1a1410; }
+  .dm-btn-cancel:active { transform: scale(0.97); }
+
+  .dm-btn-delete {
+    background: #c0392b; color: #fff;
+    box-shadow: 0 4px 14px rgba(192,57,43,0.30);
+    position: relative; overflow: hidden;
+  }
+  .dm-btn-delete::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.09) 0%, transparent 100%);
+    pointer-events: none;
+  }
+  .dm-btn-delete:hover { background: #a93226; box-shadow: 0 6px 20px rgba(192,57,43,0.42); transform: translateY(-1px); }
+  .dm-btn-delete:active { transform: scale(0.97); }
+
+  /* ── TOAST ───────────────────────────────────── */
+  #toastContainer {
+    position: fixed; bottom: 24px; right: 24px;
+    z-index: 9999; display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px; font-weight: 500;
+    padding: 12px 18px; border-radius: 10px;
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.26s ease;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.14);
+    min-width: 240px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #1a3a2a; color: #6ee7a8; border: 1px solid rgba(110,231,168,0.2); }
+  .toast.error   { background: #3a1a1a; color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+</style>
+
+<body class="bg-gray-50">
+    <div id="toastContainer"></div>
+
+    <div class="min-h-screen flex">
+        <!-- ── SIDEBAR ── -->
+        <aside class="sidebar w-64 bg-gradient-to-b from-slate-800 to-slate-900 shadow-xl fixed h-full z-10 text-white">
+            <div class="p-6 border-b border-slate-700">
+                <h1 class="text-2xl font-bold flex items-center text-white">
+                    <span class="nav-text">Malasakit Admin</span>
+                </h1>
+            </div>
+            <nav class="mt-6 px-4 space-y-2">
+                <a href="/admin/dashboard" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Dashboard </a>
+                <a href="/admin/user-management" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200"> User Management </a>
+                <a href="/patient/admin" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Patient Concerns </a>
+                <a href="/admin/main-form" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Statement Of Account </a>
+                <a href="/admin/reports" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Report Templates</a>
+                <a href="/admin/statistics" class="nav-item flex items-center py-3 px-4 text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition duration-200">Monthly Statistics</a>
+                <a href="/admin/feedback" class="nav-item flex items-center py-3 px-4 bg-slate-700 text-white rounded-lg">Feedback </a>
+            </nav>
+        </aside>
+
+        <div class="flex-1 pl-64 mt-1">
+            <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+                <!-- Header -->
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-red-800 flex items-center">
+                        <i class="fas fa-comment-medical mr-3"></i>Feedback Analytics Dashboard
+                    </h1>
+                    <div class="flex items-center gap-3">
+                        <button onclick="confirmDownloadPDF()" class="btn-pdf">
+                            <i class="fas fa-file-pdf"></i>
+                            <span id="downloadText">Download All Feedback</span>
+                            <i id="downloadSpinner" class="fas fa-spinner fa-spin hidden"></i>
+                        </button>
+                        <button onclick="confirmDeleteAll()" class="btn-delete-all">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>Delete All Feedback</span>
+                            <i class="fas fa-exclamation-triangle" style="font-size:12px;opacity:0.8;"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ── SINGLE DELETE MODAL ── -->
+                <div id="deleteSingleModal" class="sd-modal-overlay hidden">
+                    <div class="sd-modal-box">
+                        <div class="sd-stripe"></div>
+                        <div class="sd-body">
+                            <div class="sd-icon-wrap">
+                                <svg viewBox="0 0 24 24">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                                    <path d="M10 11v6M14 11v6"/>
+                                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                                </svg>
+                            </div>
+                            <div id="sdPatientChip" class="sd-patient-chip">
+                                <i class="fas fa-user"></i>
+                                <span id="sdPatientName">—</span>
+                            </div>
+                            <h3 class="sd-title">Delete this feedback?</h3>
+                            <p class="sd-desc">
+                                This entry will be <strong style="color:#1a1410;">permanently removed</strong> and cannot be recovered.
+                            </p>
+                            <div class="sd-divider"></div>
+                            <div class="sd-actions">
+                                <button onclick="closeSingleDeleteModal()" class="dm-btn dm-btn-cancel">Cancel</button>
+                                <button onclick="confirmSingleDelete()" class="dm-btn dm-btn-delete">
+                                    <i class="fas fa-trash-alt" style="margin-right:6px;font-size:12px;"></i>Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── PDF DOWNLOAD MODAL ── -->
+                <div id="downloadPDFModal" class="dm-modal-overlay hidden">
+                    <div class="dm-modal-box">
+                        <div class="dm-modal-stripe dm-modal-stripe--pdf"></div>
+                        <div class="dm-modal-body">
+                            <div class="dm-icon-wrap dm-icon-wrap--pdf">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="12" y1="18" x2="12" y2="12"/>
+                                    <line x1="9" y1="15" x2="15" y2="15"/>
+                                </svg>
+                            </div>
+                            <div class="dm-warning-tag dm-warning-tag--pdf">
+                                <span class="dm-warning-dot dm-warning-dot--pdf"></span>
+                                Full report export
+                            </div>
+                            <h3 class="dm-modal-title">Download PDF Report?</h3>
+                            <p class="dm-modal-desc">
+                                You're about to export <strong>all feedback analytics</strong> as a PDF report.
+                                This will include all charts, summaries, and feedback entries currently visible.
+                            </p>
+                            <div class="dm-divider"></div>
+                            <div class="dm-modal-actions">
+                                <button onclick="closePDFModal()" class="dm-btn dm-btn-cancel">Cancel</button>
+                                <button onclick="proceedDownloadPDF()" class="dm-btn dm-btn-download">
+                                    <i class="fas fa-download" style="margin-right:6px;"></i>Download
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── DELETE MODAL ── -->
+                <div id="deleteAllModal" class="dm-modal-overlay hidden">
+                    <div class="dm-modal-box">
+                        <div class="dm-modal-stripe"></div>
+                        <div class="dm-modal-body">
+                            <div class="dm-icon-wrap">
+                                <svg viewBox="0 0 24 24">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                                    <path d="M10 11v6M14 11v6"/>
+                                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                                </svg>
+                            </div>
+                            <div class="dm-warning-tag">
+                                <span class="dm-warning-dot"></span>
+                                Irreversible action
+                            </div>
+                            <h3 class="dm-modal-title">Delete all feedback?</h3>
+                            <p class="dm-modal-desc">
+                                You're about to permanently remove <strong>all feedback entries</strong>.
+                                This action cannot be undone and the data will be lost forever.
+                            </p>
+                            <div class="dm-divider"></div>
+                            <div class="dm-modal-actions">
+                                <button onclick="closeModal()" class="dm-btn dm-btn-cancel">Cancel</button>
+                                <button onclick="deleteAllFeedback()" class="dm-btn dm-btn-delete">Delete All</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-white rounded-xl shadow p-5 flex items-center">
+                        <div class="rounded-full bg-red-100 p-3 mr-4">
+                            <i class="fas fa-comments text-red-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">Total Feedback</p>
+                            <p class="text-2xl font-bold"><%= stats.total %></p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-5 flex items-center">
+                        <div class="rounded-full bg-green-100 p-3 mr-4">
+                            <i class="fas fa-smile text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">High Satisfaction</p>
+                            <p class="text-2xl font-bold"><%= stats.scoreDistribution.high %></p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-5 flex items-center">
+                        <div class="rounded-full bg-yellow-100 p-3 mr-4">
+                            <i class="fas fa-chart-pie text-yellow-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">Top Section</p>
+                            <p class="text-xl font-bold truncate"><%= stats.topSections[0]?.name || 'N/A' %></p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-5 flex items-center">
+                        <div class="rounded-full bg-blue-100 p-3 mr-4">
+                            <i class="fas fa-clock text-blue-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">Recent Feedback</p>
+                            <p class="text-2xl font-bold"><%= stats.recent.length %></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow">
+                        <h3 class="font-bold text-lg mb-4 text-gray-700">Satisfaction Distribution</h3>
+                        <div class="h-64"><canvas id="satisfactionChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow">
+                        <h3 class="font-bold text-lg mb-4 text-gray-700">Feedback by Section</h3>
+                        <div class="h-64"><canvas id="sectionChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-card">
+                    <!-- Table Header: Title + Search on top row, filters on bottom row -->
+                    <div class="table-header">
+                        <div class="table-header-top">
+                            <h2 style="font-family:'Sans Serif',serif;font-style:italic;font-size:22px;color:#1a1410;margin:0;">
+                                Feedback Details
+                            </h2>
+                            <div class="search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input
+                                    type="text"
+                                    id="feedbackSearch"
+                                    placeholder="Search patient, section, comments…"
+                                    oninput="filterSearch(this.value)"
+                                />
+                            </div>
+                        </div>
+                        <div class="table-header-filters">
+                            <button class="filter-btn active" data-filter="all">All</button>
+                            <button class="filter-btn" data-filter="high">High Satisfaction</button>
+                            <button class="filter-btn" data-filter="medium">Medium Satisfaction</button>
+                            <button class="filter-btn" data-filter="low">Low Satisfaction</button>
+                            <button class="filter-btn" data-filter="recent">Recent</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Section</th>
+                                    <th>Satisfaction</th>
+                                    <th>Comments</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% feedbacks.forEach((feedback) => {
+                                    const avgScore = feedback.avg_score;
+                                    const scoreClass = avgScore >= 3.5 ? 'score-high' : avgScore >= 2 ? 'score-medium' : 'score-low';
+                                    const scoreIcon  = avgScore >= 3.5 ? 'fa-smile' : avgScore >= 2 ? 'fa-meh' : 'fa-frown';
+                                    const barColor   = avgScore >= 3.5 ? '#2ecc71' : avgScore >= 2 ? '#f0b429' : '#c0392b';
+                                    const isRecent   = (new Date() - new Date(feedback.feedback_date)) / 86400000 <= 7;
+                                %>
+                                <tr id="feedback-<%= feedback.id %>"
+                                    data-priority="<%= avgScore >= 3.5 ? 'high' : avgScore >= 2 ? 'medium' : 'low' %>"
+                                    data-recent="<%= isRecent ? 'true' : 'false' %>">
+
+                                    <td>
+                                        <div class="flex items-center gap-3">
+                                            <div class="patient-avatar"><i class="fas fa-user"></i></div>
+                                            <div>
+                                                <div style="font-weight:500;font-size:13.5px;"><%= feedback.name %></div>
+                                                <div style="font-size:12px;color:#9b8f87;"><%= feedback.contact || 'No contact' %></div>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div style="font-weight:500;font-size:13.5px;"><%= feedback.section %></div>
+                                        <div style="font-size:12px;color:#9b8f87;"><%= feedback.time_started %> – <%= feedback.time_ended %></div>
+                                    </td>
+
+                                    <td>
+                                        <span class="score-pill <%= scoreClass %>">
+                                            <i class="fas <%= scoreIcon %>"></i>
+                                            <%= Number(avgScore).toFixed(2) %>/5
+                                        </span>
+                                        <div class="score-bar-track">
+                                            <div class="score-bar-fill" style="width:<%= (avgScore/5)*100 %>%;background:<%= barColor %>;"></div>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#6b6259;">
+                                            <%= feedback.comments || 'No comments' %>
+                                        </div>
+                                    </td>
+
+                                    <td style="font-size:12.5px;color:#9b8f87;white-space:nowrap;">
+                                        <%= feedback.feedback_date.toISOString().split('T')[0] %>
+                                    </td>
+
+                                    <td>
+                                        <button onclick="deleteFeedback('<%= feedback.id %>')" class="row-delete-btn">
+                                            <i class="fas fa-trash-alt"></i> Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── SEARCH ──────────────────────────────────────────────────
+        function filterSearch(query) {
+            const q = query.toLowerCase().trim();
+            // Save scroll position so the page doesn't jump
+            const scrollY = window.scrollY;
+            document.querySelectorAll('tbody tr').forEach(row => {
+                const patient  = row.querySelector('td:nth-child(1)')?.textContent.toLowerCase() ?? '';
+                const section  = row.querySelector('td:nth-child(2)')?.textContent.toLowerCase() ?? '';
+                const comments = row.querySelector('td:nth-child(4)')?.textContent.toLowerCase() ?? '';
+                const matches  = !q || patient.includes(q) || section.includes(q) || comments.includes(q);
+                row.style.display = matches ? '' : 'none';
+            });
+            // Restore scroll so only rows change, not the viewport
+            window.scrollTo({ top: scrollY, behavior: 'instant' });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // ── CHARTS ──────────────────────────────────────────────
+            new Chart(document.getElementById('satisfactionChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Satisfaction (3.5–5)', 'Medium Satisfaction (2–3.4)', 'Low Satisfaction (0–1.9)'],
+                    datasets: [{
+                        data: [<%= stats.scoreDistribution.high %>, <%= stats.scoreDistribution.medium %>, <%= stats.scoreDistribution.low %>],
+                        backgroundColor: ['rgba(72,187,120,0.85)', 'rgba(246,194,62,0.85)', 'rgba(245,101,101,0.85)'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw / <%= stats.total %> * 100)}%)` } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('sectionChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(<%- JSON.stringify(stats.sections) %>),
+                    datasets: [{
+                        label: 'Feedback Count',
+                        data: Object.values(<%- JSON.stringify(stats.sections) %>),
+                        backgroundColor: 'rgba(79,70,229,0.7)',
+                        borderColor: 'rgba(79,70,229,1)',
+                        borderWidth: 1, borderRadius: 5
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+
+            // ── FILTER TABS ──────────────────────────────────────────
+            const rows = document.querySelectorAll('tbody tr');
+            const tabs = document.querySelectorAll('.filter-btn');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    // Clear search input when switching filters
+                    document.getElementById('feedbackSearch').value = '';
+
+                    const filter = tab.dataset.filter;
+                    rows.forEach(row => {
+                        switch (filter) {
+                            case 'all':    row.style.display = ''; break;
+                            case 'high':   row.style.display = row.dataset.priority === 'high'   ? '' : 'none'; break;
+                            case 'medium': row.style.display = row.dataset.priority === 'medium' ? '' : 'none'; break;
+                            case 'low':    row.style.display = row.dataset.priority === 'low'    ? '' : 'none'; break;
+                            case 'recent': row.style.display = row.dataset.recent   === 'true'   ? '' : 'none'; break;
+                        }
+                    });
+                });
+            });
+        });
+
+        // ── PDF ──────────────────────────────────────────────────────
+        async function downloadPDF() {
+            const btn     = document.querySelector('.btn-pdf');
+            const txt     = document.getElementById('downloadText');
+            const spinner = document.getElementById('downloadSpinner');
+            txt.textContent = 'Generating…';
+            spinner.classList.remove('hidden');
+            btn.style.pointerEvents = 'none';
+            try {
+                const res = await fetch('/admin/feedback/pdf', { method: 'GET', headers: { 'Content-Type': 'application/json' } });
+                if (!res.ok) throw new Error();
+                const blob = await res.blob();
+                const url  = window.URL.createObjectURL(blob);
+                const a    = document.createElement('a');
+                a.href = url;
+                a.download = `feedback-analytics-${new Date().toISOString().split('T')[0]}.pdf`;
+                document.body.appendChild(a); a.click();
+                window.URL.revokeObjectURL(url); document.body.removeChild(a);
+                showNotification('PDF downloaded successfully!', 'success');
+            } catch {
+                showNotification('Failed to download PDF. Please try again.', 'error');
+            } finally {
+                txt.textContent = 'Download PDF Report';
+                spinner.classList.add('hidden');
+                btn.style.pointerEvents = 'auto';
+            }
+        }
+
+        // ── DELETE SINGLE ────────────────────────────────────────────
+        let _pendingDeleteId = null;
+
+        function deleteFeedback(id) {
+            _pendingDeleteId = id;
+            // Grab the patient name from the row for the chip
+            const row = document.getElementById(`feedback-${id}`);
+            const name = row?.querySelector('td:nth-child(1) div > div')?.textContent.trim() || 'this patient';
+            document.getElementById('sdPatientName').textContent = name;
+            document.getElementById('deleteSingleModal').classList.remove('hidden');
+        }
+
+        function closeSingleDeleteModal() {
+            document.getElementById('deleteSingleModal').classList.add('hidden');
+            _pendingDeleteId = null;
+        }
+
+        async function confirmSingleDelete() {
+            const id = _pendingDeleteId;
+            closeSingleDeleteModal();
+            if (!id) return;
+            try {
+                const res = await fetch(`/feedback/feedback/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error();
+                document.getElementById(`feedback-${id}`)?.remove();
+                showNotification('Feedback deleted successfully!', 'success');
+            } catch {
+                showNotification('Failed to delete feedback. Please try again.', 'error');
+            }
+        }
+
+        // ── DELETE ALL ───────────────────────────────────────────────
+        function confirmDeleteAll() { document.getElementById('deleteAllModal').classList.remove('hidden'); }
+        function closeModal()       { document.getElementById('deleteAllModal').classList.add('hidden'); }
+
+        async function deleteAllFeedback() {
+            closeModal();
+            try {
+                const res = await fetch('/feedback/feedback', { method: 'DELETE' });
+                if (!res.ok) throw new Error();
+                document.querySelectorAll('tbody tr').forEach(r => r.remove());
+                showNotification('All feedback deleted successfully!', 'success');
+            } catch {
+                showNotification('Failed to delete all feedback. Please try again.', 'error');
+            }
+        }
+
+        // ── TOAST ────────────────────────────────────────────────────
+        function showNotification(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 3200);
+        }
+
+        // ── PDF MODAL ────────────────────────────────────────────────
+        function confirmDownloadPDF() { document.getElementById('downloadPDFModal').classList.remove('hidden'); }
+        function closePDFModal()      { document.getElementById('downloadPDFModal').classList.add('hidden'); }
+        function proceedDownloadPDF() { closePDFModal(); downloadPDF(); }
+
+        // Close modals on overlay click
+        document.addEventListener('click', function(e) {
+            if (e.target.id === 'deleteSingleModal') closeSingleDeleteModal();
+            if (e.target.id === 'deleteAllModal')    closeModal();
+            if (e.target.id === 'downloadPDFModal')  closePDFModal();
+        });
+    </script>
+</body>
+</html>
